@@ -1,0 +1,139 @@
+The program: start, menus, game loop, missions, levels, shared tables
+======================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. All files are in src/dune2/game. Resident addresses are
+segment:offset of the image, those of an overlay stub segment and offset
+inside it. Nothing here was run unless a line says so.
+
+  main.c        row 179  327F:0000..03C5   DS:0094..01A9
+  startup.c     row 34   1B1A:000D..01D0   DS:59E0..59EB, 8F20..8F23
+  gameinit.c    row 193  32B7:0000..228A   DS:1A76..1D9F
+  gameloop.c    row 1    044B:000C..0A76   DS:2846..287E, 795C..7969
+  mission.c     row 210  3311:0000..12EC   DS:2746..27F0
+  level.c       row 25   11D0:0002..0F51   DS:578C..57D0
+  uimode.c      row 202  32E8:0000..03EC   none
+  speed.c       row 6    05B8:000D..00AD   none
+  shutdown.c    row 207  3300:0000..0097   none
+  scenname.c    row 23   1137:0008..010C   none of its own; includes
+    globals.c                              DS:333E..573A, far rows 164
+                                           to 167, 2D07:0000..2D1B:4ABA
+    globbss.c                              DS:82C2..8EF6 (inferred)
+    widgdata.c  row 163  no code           far data 2CEA:0000..01C7
+
+
+main.c (row 179)
+----------------
+The switch tables are at 03B0..03C5. "value = value + table[i]" is
+needed; "+=" gives an ADD to memory. No -O: the jumps to jumps of the
+original stay. bcc adds an external __setargv__ without a fixup to a
+function called main.
+
+The shipped DUNE.CFG, B6 A2 A3 A0 A1 A6 A4 A5 00 B4, decodes to 0C 01 01
+01 01 01 00 00 with a correct check byte. So main gives
+driver_initialize the choice 1 for effects, music and samples; choice 1
+of both tables is ALFX.DRV, suffix ADL, 72 calls a second, no flags.
+
+
+startup.c (row 34)
+------------------
+Plain C, not through TASM. That DS:59E0 is of this file rests on its
+place, between the literals of row 33 (to 59DE) and row 36 (from 59EC):
+supported. So does 8F20, in front of the variables of row 36 (8F24).
+The test for the program file comes behind the calls that the flag asks
+for; in SETUP it comes before them.
+
+
+gameinit.c (row 193)
+--------------------
+One C file, not through TASM. The switch tables are at 10DA (4 words)
+and 2239 (5 values and 5 targets). -d is needed: "" is the end of the
+first list of sprite files (1C46), and the format of "combat" the tail
+of the longer one for "construct" (1CDC). -i64 makes no difference.
+initialize_facing_table (09E5), initialize_widgets (0BA2) and
+profile_load (1144) have no stub and were probably static.
+The tables stand between the routines: 1BE7 follows the array of
+sprite_files_load, 1BE9 and 1C0D follow 1BE7.
+In initialize_game the cases for the introduction and for the hall of
+fame each write "redraw = 1". With -y this matches; without it the two
+are merged the other way round.
+text of profile_load: the code uses 120 bytes and nothing touches the
+last two. An unused int beside it did not hold the space.
+
+What the files hold (counted in the shipped archives):
+  sprites, slot 7, in this order: MOUSE.SHP 585 bytes, 7 sprites;
+    SHAPES.SHP 22200, 103; UNITS2.SHP 4721, 40; UNITS1.SHP 18257, 87;
+    UNITS.SHP 16627, 117. Together 62390 bytes and 354 sprites; 1002
+    bytes of the 63392 of the slot stay free.
+  scripts: TEAM.EMC 370 bytes, 6 entries, 165 words; BUILD.EMC 1004, 19,
+    469; UNIT.EMC 5162, 27, 2540. None has a TEXT chunk. The length in
+    FORM counts its own header.
+
+
+gameloop.c (row 1)
+------------------
+Plain C, not through TASM. The tables are at 03AC (4 targets) and 0424
+(26 keys, 26 targets); the second jump is "jmp cs:[bx+34h]" with BX in
+the table of keys. The one "." for language_file_name and
+driver_init_sequence_play shows -d. The four routines other than
+game_run and ui_map_key may have been static; a resident file does not
+show it.
+
+driver_init_sequence_play does nothing with the shipped DUNE.CFG: it
+plays only when the effects or the music have driver 6, and the choice
+there is 1, or 0 when loading failed.
+
+
+mission.c (row 210)
+-------------------
+Plain C, not through TASM. Without -d "TEXT%c" is stored twice and the
+data is 178 bytes for 171. That the table of the three films is declared
+inside the block behind the call with "HERALD.CPS" is inferred from the
+order of the literals: its names stand between HERALD.CPS and MISC.CPS.
+DS:27F1 is alignment. No _BSS was found.
+
+
+level.c (row 25)
+----------------
+Plain C, not through TASM. DS:57D1 is alignment.
+
+
+uimode.c, speed.c, shutdown.c (rows 202, 6, 207)
+------------------------------------------------
+The switch tables are at 32E8:0331 (two of five words) and 05B8:00A4
+(five words). That DS:3498 is the option for the speed of the game was
+an inference; the options window (options.c) writes it. shutdown.c is
+the only user of DS:5E0C and 6350, but they lie among the data of
+resident files (messages.c, engdata.c). -i64 makes no difference there.
+
+
+scenname.c with globals.c, globbss.c, widgdata.c (rows 23, 163)
+---------------------------------------------------------------
+Run once, original against recovered code: the four routines with every
+name they know, 176 pairs of calls with equal results.
+
+Why globals.c is one object (proven by the bytes and by how bcc places
+data): the literals from DS:3D68 on follow the pointers of the tables in
+the order 3394, 377A, 3792, 2D09:0070, 2D1B:0000, and bcc puts the
+literals of a file behind its near variables; and "Guard" (3E25) is used
+by DS:37A2 and 2D09:0094 but stored once, which -d does only inside one
+object.
+Why it is the file of row 23 (inferred, well supported): the block lies
+behind the data of row 22 (3326) and in front of those of row 24 (573C),
+and only row 23 is linked between them. A file with data only would
+leave an empty row in the directory (tried with bcc; there are such rows
+elsewhere, 4, 51, 58, 75 and 83), and there is none here. All four
+tables that scenname.c searches are in the block. Not proven: a data
+object of another tool without any code segment would look the same.
+Guesses among the names: the 15 kinds of ground, the option for hints,
+"wobble", "wear" and the letter of the voice. DS:34DC and 34DE could be
+one long, 3484 and 3486 one array of two.
+2D1B:2A3B is taken as one array of 4160 words, all zero. The map needs
+4096; no user of the last 64 is known. The 569 rows of files end exactly
+at 2A3B.
+
+widgdata.c: the owner is not established. By the order of the far data
+the row lies behind row 161 and in front of the far data of row 23, so
+it is not of gameinit.c, its only reader found, which is an overlay and
+linked earlier. The tree includes it in scenname.c. It may be one file
+with row 162; nothing shows it either way.

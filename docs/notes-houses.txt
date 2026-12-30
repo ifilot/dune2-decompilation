@@ -1,0 +1,73 @@
+Houses, teams, links and scripts: house.c, houspool.c, team.c,
+teampool.c, teammemb.c, link.c, refer.c, script.c, scriptfn.c
+==============================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. Addresses are segment:offset of the resident image.
+Nothing here was run.
+
+  house.c     row 24   1147:000D..0891   DS:573C..578B
+  houspool.c  row 20   0E8C:000C..025E   DS:319E..31A3, 7E94..7EB1
+  team.c      row 31   1461:000D..0A72   DS:580E..5851
+  teampool.c  row 18   0E1B:000A..0382   DS:3192..3197, 7CB0..7CF5
+  teammemb.c  row 30   1458:0005..009C   none
+  link.c      row 10   09E8:000F..02AF   none
+  refer.c     row 29   1427:0001..0314   none
+  script.c    row 28   136C:000F..0BB0   none
+  scriptfn.c  row 13   0CA8:0003..06FA   none
+
+Each was probably one C file with the routines in address order. That
+a file did not go through TASM is shown by its calls to later routines
+(NOP, PUSH CS, CALL): so for houspool.c, link.c and scriptfn.c. house.c
+has no call within the file and shows nothing; for the others this was
+not noted.
+
+
+house.c (row 24)
+----------------
+house_callbacks (DS:573C) belongs to this file: the byte in front of it
+is the alignment behind a string of an earlier module, the timers of
+this file follow it, and four of its entries are routines of this file.
+A search of the EXE for the word 573C found no reference in code or
+data. That the table is unused, and was meant for scripts of houses, is
+supported, not proven. No uninitialized data was found.
+
+
+team.c (row 31)
+---------------
+team_strike (077F) keeps an inline "push ax / pop dx" around a call and
+a few register variables of Borland (_AX, _DX), to get the order of the
+original. The C form is unresolved. All else is plain C. No
+uninitialized data was found.
+
+
+houspool.c, teampool.c, teammemb.c, link.c (rows 20, 18, 30, 10)
+----------------------------------------------------------------
+Nothing beyond the comments of the sources.
+
+
+refer.c (row 29)
+----------------
+A tile is taken apart in two ways: reference_index gives the tile
+number, reference_position works on the raw low 14 bits.
+
+
+script.c (row 28)
+-----------------
+script_resource_load keeps a short block of inline assembly for
+"owns_storage = !storage". The original loads and pushes the address of
+the image before it works out the value. Several forms in plain C were
+tried and none gives that order; the C form is unresolved.
+
+The two switch tables of script_step are at 136C:0B67..0BB0. A search
+for DS offsets that takes them for instructions reports DS:0630 and
+4C0A; the file refers to no data of its own.
+
+
+scriptfn.c (row 13)
+-------------------
+Only vm_edge_distance reads layout_edges (DS:2994), but the table
+belongs to strudata.c: in DGROUP it lies between the data of explosn.c
+(row 2) and mapview.c (row 7), among the footprint tables.
+All routines are reached through pointers in the callback tables; only
+vm_other_owner is called by name as well, by vm_usable.

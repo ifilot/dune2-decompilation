@@ -1,0 +1,285 @@
+The map: map.c, tile.c, math.c, octant.asm, mapview.c, select.c,
+explosn.c, stamp.c, tileanim.c, iconload.c, offsets.c
+================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. Resident addresses are segment:offset of the image; those
+of map.c and math.c are stub segment and offset inside the overlay.
+Nothing here was run unless a line says so.
+
+  map.c       row 198  32CC:0000..1BA5   DS:1ECE..1FEA
+  tile.c      row 14   0D17:000B..0395   none
+  math.c      row 195  32C0:0000..016F   DS:1E46..1ECD
+  octant.asm  row 5    05B3:0008..005C   none (table in the code)
+  mapview.c   row 7    05C2:000E..19C6   DS:2CA0..2DB1, 796A..7B09
+  select.c    row 15   0D50:0006..053A   DS:3108..318B
+  explosn.c   row 2    04F2:0007..0BCA   DS:2880..2915, with far rows
+                       111 to 130, 2AEE:0000..2B17
+  stamp.c     row 26   12C5:0002..06CB   DS:57D2..57FD
+  tileanim.c  row 168  data only         31C7:0000..017F
+  iconload.c  row 27   1331:000C..03BE   DS:57FE..580D
+  offsets.c   row 162  data only         2C4D:0000..09C7
+
+
+map.c (row 198)
+---------------
+The payload of the overlay begins at file offset 4AD80. 38 routines.
+Four have no stub: 011A (map_unit_area), 057B (map_area), 0B1F
+(spice_edge) and 1253 (map_fog_edge); they were probably static. All
+others have one, even In_View (1A27), which no far call uses.
+
+The file went through TASM, by -B or "#pragma inline"; both give the
+bytes. Without either the code is 7073 bytes for 7078, and calls to
+later routines are NOP, PUSH CS, CALL. -i64 makes no difference. At
+least Refresh_Cell (0000) has inline assembly.
+
+That DS:1ECE..1FEB is the whole data of the file: the tables follow each
+other without a gap in the order of the routines that use them; math.c
+owns the bytes in front; mentscrn.c (row 199) uses the words at 1FEC and
+1FF0; and a byte search of the EXE for each address in the block found
+no use outside this file, but for the one word that math.c reads past
+the end of its table. "STATIC.WSA" stands behind tables that are used
+later than it. bcc puts literals last, so it was probably a literal in
+Toggle_Radar; that form matches too. The tables may have been static or
+local. No uninitialized data was found. tile_half_span (DS:34F6) is used
+only here, but stands between shared variables of globals.c.
+
+The nine handlers in the three callback tables are stored as the
+addresses of their stubs (32CC:0020..0048); TLINK does this for the
+address of any overlay routine.
+
+The names with capitals. TASM writes the public names in the order of a
+hash of their letters, and TLINK numbers the stubs in the reverse of
+that order (notes-compiler.txt). So the 34 names of this file and the
+three of math.c must have hash slots in the order below, which is that
+of the original. Kind C: the name of a routine with the same purpose in
+the published source of Command & Conquer: Tiberian Dawn, a later game
+of the same company (Facing_To_8, Facing_To_16 and Refresh_Cell only in
+comments or in use there). Kind A: assigned here, a describing word that
+was searched for until its slot fits. Kind A says nothing on the
+original names.
+
+  Code  Slot  Kind  Name
+  1143   332   C    Map_Cell
+  1418   500   A    Create_Spice
+  0F60   503   C    Cell_Object
+  07F4   779   C    Sight_From
+  100D   990   C    Cell_Building
+  0000  1429   C    Refresh_Cell
+  09E3  1559   A    Spice_Adjust
+  08D7  1947   A    Search_For_Spice
+  0FC8  2231   C    Cell_Unit
+  14D8  3768   A    Open_Special_Bloom
+  16E2  3802   C    Calculated_Cell
+  1396  3929   A    Spice_Bloom
+  01BF  4509   A    Unit_Mark
+  0EF3  4648   A    In_Tactical
+  1052  4679   C    Center_Map
+  16A8  4804   C    Facing_To_8
+  1A27  5095   C    In_View
+  1AE6  5363   A    Find_Approach_Cell
+  0C5D  6287   A    Toggle_Radar
+  00A5  6404   A    Get_Adjacent_Coord
+  04D9  6415   A    Mark_Area
+  0750  6451   A    Terrain_Type
+  16C3  6532   C    Facing_To_16
+  0E6E  6672   C    In_Radar
+  1A90  6761   A    Is_Mapped
+  01AA  6821   A    Map_Flyer_Refresh_Handler
+  048E  6841   A    Map_Ground_Enter_Handler
+  053B  7104   A    Map_Anim_Pickup_Handler
+  0408  7165   A    Map_Ground_Clear_Handler
+  0550  7301   A    Map_Anim_Down_Handler
+  017F  7570   A    Map_Flyer_Off_Handler
+  0194  7785   A    Map_Flyer_Down_Handler
+  0566  7970   A    Map_Anim_Redraw_Handler
+  04C4  8151   A    Map_Ground_Redraw_Handler
+
+That the twelve names of kind C are historical is supported, not proven.
+They were matched by purpose and all fall into the right order. Two were
+settled with the slots in view: In_View (1A27, and not its twin 0EF3)
+and Center_Map (Set_Tactical_Position, slot 1069, does not fit). Without
+these two and the two Facing names, eight names in order happen by
+chance once in 40320.
+
+Measured in the game files (confirmed):
+  MapScale of the shipped missions, SCENARIO.PAK, 66 files SCENxnnn.INI:
+    0  first tile 1,1    62x62 tiles  1x1 pixel   54 files, 005 to 022
+    1  first tile 16,16  32x32 tiles  2x2 pixels  12 files, 001 to 004
+    2  first tile 21,21  21x21 tiles  3x3 pixels  none
+  At scale 0 tile 1,1 is painted at screen pixel 256,136; the unused
+  margin lies on the right and below.
+  STATIC.WSA (DUNE.PAK) has 21 frames of 64 by 64. When the radar goes
+  on, Toggle_Radar first asks for frame 21, which wsa_display does not
+  draw.
+Run once, original against recovered code, 30 pairs with equal pictures:
+Toggle_Radar with the real STATIC.WSA, 17 without a change, 5 on and 8
+off. Timing was not compared and the sound was off.
+
+
+tile.c (row 14)
+---------------
+610 bytes come from C, 297 from routines written as inline assembly: the
+ones that take a position apart, the distances and position_center.
+They use XCHG and fixed pushes and have no locals, so they are judged
+hand-written in the original too. The file was built through TASM (-B).
+The two tables of steps (DS:37E4 and 38E4) lie behind the data of row 22
+and in front of row 24, inside one block of shared variables; so this
+file cannot have defined them, and they are in globals.c.
+
+
+math.c (row 195)
+----------------
+One C file through TASM; Fixed_To_Cardinal and Cardinal_To_Fixed are
+inline assembly, Desired_Facing256 is C. That it went through TASM is
+seen in the overlay relocations: they keep the order of the object
+records, which runs upwards in rows 195 and 198 only (0072, 0079, 009A,
+00A1 here) and downwards in the 32 other overlays with code.
+The stubs need slot(012E) < slot(0000) < slot(0102):
+  012E  Cardinal_To_Fixed  4685   (base, cardinal), FFFF for base 0
+  0000  Desired_Facing256  5116   (x1, y1, x2, y2)
+  0102  Fixed_To_Cardinal  6285   (base, fixed)
+All three are names, with this purpose and order of arguments, in the
+Tiberian Dawn source. Supported, not proven: three names in order happen
+by chance once in six.
+
+
+octant.asm (row 5)
+------------------
+Nothing beyond the comments of the source. 05B3:0007 is one byte of
+alignment.
+
+
+mapview.c (row 7)
+-----------------
+Row 6 ends exactly at 05C2:000E. The file went through TASM: every call
+to a later routine is PUSH CS, CALL, NOP. Without "#pragma inline" the
+code is 6573 bytes for 6585. -i64 makes no difference.
+Inline assembly, 45 instructions: image_for_house (189D) saves seven
+registers by hand around its loop, and position_view_pixel (194B) loads
+CL before AX and uses BX, which bcc does not do.
+  0D0B  With break instead of goto for the turret of the siege tank bcc
+        shares the last store with the next case (3 bytes less), with
+        and without a default case. The original form is a guess.
+  05DD  JMP 05EF skips the test at 05DF. "if (1 || ...)" gives this; the
+        test without "1 ||" does not. So the counter of changed
+        sandworms (DS:357C) is never looked at.
+  0B06  Needs no goto: separate bodies for case 0 and the default case.
+gameinit.c uses the word at DS:2DB2, so the data of this file end in
+front of it. The bits at DS:84BF..8CBF and the word 84BD stand among
+shared variables.
+
+
+select.c (row 15)
+-----------------
+Plain C, not through TASM. The bits of the tiles (DS:8ABF and 8CBF) are
+shared and not of this file. Nothing else beyond the source.
+
+
+explosn.c (row 2)
+-----------------
+Plain C, not through TASM. The streams lie in the order 0 1 2 3 18 7 8 4
+5 6 11 14 10 9 12 13 15 16 17 19 by explosion number, which was probably
+the order of their definitions. Handlers and streams were probably
+static. deviation_area does not check the explosion number either. No
+uninitialized data was found.
+
+Explosion numbers in both versions, 2026-12-27
+
+The order in explosion_streams gives the numbers. Follow the twenty
+little-endian far pointers in the two original EXEs.
+Both MZ headers are 4C00h bytes. These are image addresses before
+loading, with file offsets in hex. No DOS load segment was added.
+
+  version    explosion_streams    file, 80 bytes    unit_types, 27 x 90
+  v1.0       332F:2884            3A774..3A7C3      2BB5:0000
+  v1.07      32F0:2C76            3A776..3A7C5      2B0B:0000
+
+Each segment word has an MZ relocation. Each pointer reaches the
+start of a different far contribution of explosn.c (row 2). The 20 streams
+occupy 584 bytes altogether, excluding alignment. Each ends with its
+only STOP word. Compared in pointer order, every IMAGE and IMAGE_LAYER1
+operand increases by one in v1.07. Every other command word is equal.
+For example, 2 and 3 use the same two images but different sounds and
+DELAY operands (15 and 3). effect_update runs one command per due
+record per call. The operands alone do not give time on screen.
+
+The signed words at +54h of the unit_types rows (row 12) also
+agree. A shot's number can be a base for arithmetic. Two 16-byte
+spans in unit_move (row 33), without relocations, show why.
+
+  version    bullet hits obstacle    ordinary arrival
+  v1.0       17BE:042D file 1CC0D     17BE:05C6 file 1CDA6
+  v1.07      1836:04AA file 1D40A     1836:0643 file 1D5A3
+
+Load the shot's hit points at +0Eh into AX, sign extend, divide by
+10 or 20 respectively (IDIV BX), pop the base into DX, add AX and
+keep DX & 3. Capstone 5.0.6 prints CDQ for 99h here. NDISASM 2.16.01
+shows CWD, as required with 16-bit operands and no size prefix.
+So the minirocket's 18 cannot select stream 18 by either calculation.
+The Death Hand, sand impact and deviator branches have separate paths.
+With damage enabled and nonzero, explosion_start changes 2 to 15 if
+the structure under the hit is already below half strength. This
+test precedes structure_damage.
+
+
+SHA-256 of DUNE.PAK
+  v1.0   aa70446f4bc4f82675bc94a5f2706140c641d9e14afbcf7ad2a16b63746dc5c4
+  v1.07  a310947048e6ecd115ab323efd15916da6463904d1b1c067d9942eb597e82697
+
+Callback 14 is vm_explode. In file order the calls have arguments
+9 4 6 16 17 10 10 10 9 4 6 9 4 6, with a final 17 added in v1.07.
+No direct selection of 5, 12 or 18 was found in the callers or these
+scripts. This linear scan cannot establish reachability. Stream 12
+has the delays of 13 with different images. Its purpose is unresolved.
+In both ICON.MAP files the word ranges for groups 3, 4 and 5 give
+images 13..18, 19..24 and 25..32. The callers of image_stamp_start
+identify the uses as aircraft wrecks, dead units and tracks.
+
+
+stamp.c (row 26)
+----------------
+Plain C, not through TASM. Whether any layout of more than one tile ever
+has one of the two turret groups (image groups 23 and 24), so that
+image_stamp_ground reads past its one word, was not looked at.
+
+
+tileanim.c (row 168)
+--------------------
+The four readers are the only references to the segment in all resident
+and overlay relocations: unit.c (17BE:023F), unitscr.c (1508:22C0 and
+22D0) and explosn.c (04F2:0A33). A hit in far row 177 (320D:0540) is the
+paragraph of this segment in the linker's own table (notes-memory.txt).
+On sand a mark changes to a second image after 600 ticks and vanishes
+after 600 more; elsewhere there is one image for 600 ticks. The images
+themselves were not looked at for these notes.
+
+Which file defined it is unresolved: three files use it. bcc 3.1 opens a
+new far segment, and so a new row, for every initialized far object
+(tried: public, static and const objects, several in one declaration,
+earlier extern declarations, -Y, -d, -O2, -B). One row with several
+arrays needs a named far segment (-zE), an assembly file, or a single
+object such as a struct. Which was used is not known.
+
+
+iconload.c (row 27)
+-------------------
+icon_used is also read by gameinit.c, as two words. No uninitialized
+data. Measured at the start of the game (confirmed by a run and by the
+files):
+  ICON.ICN leaves icon_used at 54176. ICON.MAP has 1486 bytes; from it
+  come fog_image 124, bloom_image 208, terrain_image 127, slab_image 126
+  and wall_image 33. UNIT.EMC follows in the same slot: 27 entries
+  (ORDR) and 5080 bytes of DATA. 2948 bytes of the slot are left then
+  (icon_memory_left), behind offset 61052.
+  The FORM length of UNIT.EMC (5162) counts its own eight-byte header
+  and so is the length of the file; that of ICON.ICN (54223) does not.
+
+
+offsets.c (row 162)
+-------------------
+The three parts are read from the code; the original declarations are
+not known. The number of sprite pointers, 354, follows from the size of
+the segment. Which file defined it is unresolved: by link order it lies
+between unitdata.c and the far tables of globals.c (2D07), so in a
+resident file up to row 23.

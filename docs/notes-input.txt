@@ -1,0 +1,92 @@
+Input and time: keyboard, recording, mouse pointer, clock, random
+numbers
+======================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. The files are in src/dune2/engine/input and engine/time and
+resident; the addresses are segment:offset of the image. Nothing here
+was run.
+
+  keyboard.asm  row 85   2814:0006..0F96  DS:671A..672C (supported)
+  keyxlat.asm   row 84   2806:0004..00E4  none
+  inputrec.c    row 61   22DA:0008..01DA  none
+  mousedrv.asm  row 82   27CF:000E..0372  none
+  mousespr.asm  row 90   2978:0004..020E  DS:676A..67B1 (hypothesis)
+  mousehid.asm  row 91   2999:0000..02C2  none
+  mousemov.asm  row 92   29C5:0004..00C6  none
+  mouselim.asm  row 89   296E:0002..00A3  none
+  clock.asm     row 98   29FD:0006..0051  DS:6DB6..6DC9 (inferred)
+  clockbit.c    row 69   23AA:0006..0075  none
+  delay.c       row 48   2262:0004..0051  none
+  retrchk.c     row 56   2293:0008..0046  none
+  vretrace.asm  row 100  2A1B:0000..0030  none
+  random.asm    row 94   29E0:0006..002C  DS:6DB2..6DB5 (inferred)
+  randrang.c    row 57   2297:0007..005A  none
+
+
+keyboard.asm (row 85)
+---------------------
+Whose data. For DS:671E..672C the use and the same block in SETUP.EXE
+support this file. For the two words 671A and 671C the ground is weaker:
+here only the two hot keys without effect name them, and the code for
+sound tests them too. The variables for recording (6720..672B) are used
+by rows 61, 82 and 207 as well, but lie behind the data of row 65, so
+they belong to a later file than inputrec.c.
+
+Where input_translate reads the option bits. With DS = CS it reads
+2814:671E, which is inside the catalogue of files, in the row of
+HVEHICLE.VOC, bytes +11 and +12. (Calculated, not seen.)
+
+
+inputrec.c (row 61)
+-------------------
+The state of the random numbers (DS:6DB2, 6DB4) is written as one long:
+Borland stores the high word first. Three nested ifs give the two "jmp
+short" in a row in front of the common end.
+
+
+mousedrv.asm (row 82)
+---------------------
+The four words DS:6362..6369 are used by this file only, but their place
+among the data of other files does not agree with its place in the link;
+SETUP has them behind the word for the video mode. They are in
+engdata.c. mouse_refresh jumps into the handler with a stack
+frame that matches. The test "less than 1" of the distance means any
+difference. No reference was found to the 12 bytes at 01D1.
+
+
+mousespr.asm (row 90)
+---------------------
+Whose data is DS:676A..67B1: a hypothesis. The data of row 88 end at
+6768, the block has no gap and is used by rows 82, 89 to 92 and others,
+so one file behind row 88 defined it. It begins with words that only row
+90 uses and ends with words that only row 91 uses. Row 90 was chosen;
+row 89, 91 or 92 or a file with data only would give the same bytes. All
+of it is zero but 67A8 = 1, so the comparison of the bytes says little.
+
+DS:67A2 was once taken for the pointer to a page. mouse_record_set
+stores a far pointer there; it is only handed on to page_window_restore,
+and the routine of the built-in graphics library does not read it.
+
+
+mousehid.asm (row 91)
+---------------------
+Calls to routines further up assemble as PUSH CS, CALL. The depth at
+DS:677A is changed with ADD and ADC on one word.
+
+
+clock.asm, random.asm (rows 98, 94)
+-----------------------------------
+That the data belong to these files rests on their order (6DB2, then
+6DB6) and on their use: the callback of the timer counts the ticks, and
+random_next is the only reader of the seed. The fourth byte of the seed
+is not used by the generator. The callback is the same as in SETUP.
+
+
+clockbit.c, delay.c, randrang.c (rows 69, 48, 57)
+-------------------------------------------------
+clockbit.c: the parameter must be an int. delay.c: the plain
+"while (n--)" gives n in BX; the inner loop is "while (target >= ticks)"
+with an unsigned long. randrang.c: the assignment inside the test of the
+loop gives a jump to the next instruction in front of it and the
+comparison in AX.

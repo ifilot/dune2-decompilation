@@ -1,0 +1,74 @@
+Text: fonts, the text window, the codec, messages, plain screen output
+======================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. All files are in src/dune2/engine/text and resident; the
+addresses are segment:offset of the image. Nothing here was run.
+
+  fontload.c    row 60  22CC:000F..00E7  none
+  fontbind.c    row 66  2365:0007..00A8  none
+  fontsize.c    row 52  2281:000A..006E  none
+  textdraw.asm  row 97  29EE:000A..00F5  none
+  window.c      row 72  23D4:0000..0A3C  DS:6538..654A, 90F4..9159
+  wingeom.c     row 63  22F9:0006..0050  none
+  winclip.c     row 73  2477:000D..007D  none
+  textcode.c    row 49  2267:0002..013A  none
+  textdata.c    row 75  no code          DS:6598..6627 (inferred)
+  messages.c    row 51  no code          DS:5DFC..634F (inferred)
+  monotext.asm  row 88  294A:000A..0240  DS:672E..6768
+  dosprint.asm  row 77  2719:000C..002B  none
+
+
+fontload.c, fontbind.c, fontsize.c (rows 60, 66, 52)
+----------------------------------------------------
+The sizes of the font (DS:635A..635F) stand in front of the data of row
+65 in link order, in a block that matches the module of globals of
+SETUP.EXE, and the pointer to the current font (DS:90CD) has an odd
+address and cannot begin a _BSS. So fontbind.c does not own them; they
+are in engdata.c.
+
+
+textdraw.asm (row 97)
+---------------------
+Only this file uses the pointers DS:5D36 and DS:5DBA, but they stand in
+the table of the graphics library.
+
+
+window.c (row 72)
+-----------------
+One C file, not through TASM. The switch table is at 0669..06A2, 29
+words. -d is needed: one copy of "%d" (DS:6548) serves
+window_number_print and window_print. A chained assignment for the last
+two colours was tried and does not match. The pointer to the prompt
+(DS:5E78), the callback DS:643F and the flag DS:6376 are used by this
+file only but lie apart from its data, so they belong to messages.c and
+engdata.c.
+
+
+textdata.c, messages.c (rows 75, 51)
+------------------------------------
+Both are objects without code, found by the order of the data: rows of
+the directory with length 0 (51, 58, 75), or with a single byte to align
+the next one (4, 83), are what such an object leaves behind.
+
+textdata.c: the data of row 74 end at DS:6596, 6597 is a zero byte, and
+those of row 80 begin at 6628. Rows 76 to 79 define no data there. Data
+of row 49, which uses the tables, would stand between 5DFC and 647C. So
+row 75 is inferred. Whether the original was C or assembly is not known;
+both give the same bytes.
+
+messages.c: between the data of row 43 (to 5DFB) and row 65 (from 647C)
+there are two objects. bcc puts the literals of a file behind its
+variables, so the literals 5E7C..634F end one, and 6350 begins the next.
+Proven: one object, its extent and its place in the link order.
+Inferred: that it is row 51 and not another from 44 to 64. SETUP.EXE has
+the same texts as one block, there in front of the data of the file
+system, which also shows a file of its own. Row 68 reads entry 12 of the
+error texts (DS:5E48) as a variable; entries 13 to 17 are reached by
+error number only.
+
+
+dosprint.asm (row 77)
+---------------------
+It saves AX, DI, DS, DX and SI, as TASM does for PROC C with USES; DI is
+not used in the routine.

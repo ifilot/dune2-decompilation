@@ -1,0 +1,113 @@
+Scenario and saved game files: scenload.c, scensave.c, ini.c,
+loadgame.c, savegame.c, iff.c
+=============================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. Addresses are stub segment and offset inside the overlay.
+Nothing here was run unless a line says so.
+
+  scenload.c  row 192  32B4:0000..104B   DS:1922..1A74
+  scensave.c  row 205  32F9:0000..085A   DS:2560..2677
+  ini.c       row 206  32FC:0000..085A   DS:2678..26A3
+  loadgame.c  row 196  32C3:0000..0637   none
+  savegame.c  row 209  330B:0000..0625   none
+  iff.c       row 191  32B0:0000..04D5   none
+
+None of these files has uninitialized data of its own.
+
+
+scenload.c (row 192)
+--------------------
+File offset of 32B4:0000: 287872. The sections of the one routine:
+  0000..0215  checks, file name, the record scenario, icons and
+              UNIT.EMC, the terrain from the seed
+  0216..039F  houses, credits, quotas, limits of units
+  03A0..060F  units
+  0610..085C  structures
+  085D..0C03  single tiles, blooms, fields, special blooms
+  0C04..0E1B  reinforcements
+  0E1C..0F72  teams
+  0F73..104B  starport stock, the end
+An owner of FFFF gives 0 before the mission number is stored, a missing
+file gives 0 after it.
+
+Compiler options. Without -Oe "register int i, j" gives 4216 bytes for
+4172: i goes to the stack. With -Oe and without -rd the two parameters
+are loaded into BX and CX, which the original does not do. With -Oe -rd
+all bytes match. The register variable _SI for i with -ml -i64 alone
+gives them too, so the bytes do not decide between the two. -d is needed
+for the strings; other ways of writing them were not ruled out. The
+routine calls no other one of its file, so TASM cannot be seen. Its
+frame is A2h bytes and holds the locals only if several share a place;
+the unions of the source stand for that and are no claim about the
+original declarations.
+
+What the loader makes of the shipped missions (SCENARIO.PAK, 66 files;
+confirmed by a run of the loader, and again by counting in the files):
+* The files define 429 teams. 171 have the movement Foot, 141 Track and
+  117 Wheel; movement_names (globals.c) has Tracked and Wheeled. So only
+  the 171 teams on foot are made and the others are refused.
+* In SCENH017, 018 and 019 reinforcement 9 is a "Devistator". The unit
+  type is not found, and the entry is left out.
+* 86 of the 567 reinforcements have a time that ends in '+'. The flag
+  repeat stays 0 for all (the reason is in the source).
+* In SCENO005 the structures ID008 and ID010 are given tiles 2863 and
+  2871, which ID002 and ID009 hold already. They are not made.
+* Over all missions the loads make 144 houses, 2375 units (564 of them
+  reinforcements), 1439 structures and 171 teams.
+* The human house has no working radar right after the load; on the
+  minimap only its structures stand out from the fog.
+The run compared original and recovered code for all 66 missions, and
+for an owner of FFFF and a missing file, with equal records, map, pools
+and minimap. It did not include start-up, the briefing or play.
+mission_start and mission_start_brief (mission.c) were run in the same
+way over the 66 missions, the first mission of each house with its real
+briefing. The hints (hints_shown) are cleared for the missions below 5
+and kept for the others.
+
+
+scensave.c (row 205)
+--------------------
+The only reference to 32F9 is campaign_save_scenario (mission.c,
+3311:0578), which gets house then mission and swaps them; its own stub
+is 3311:002F. All resident and overlay relocations hold no far call to
+that stub, and mission.c has no near call to it. An indirect use was not
+looked for. That it is left over from a mission editor is a supported
+hypothesis.
+
+The parts of the routine: 00A6 [BASIC] and [MAP], 01C1 houses, 027A
+units, 0434 structures, 05B6 GEN lines (LANDSCAPE_SLAB as type 0,
+LANDSCAPE_WALL as type 14), 0665 blooms and fields, 0816 the end.
+
+What the compiler shows. Block locals reproduce the stack: each section
+has a block of its own, and the pointer to the key is the last local of
+the blocks for units and structures. Declared for the whole routine it
+takes BP-0Ah and shifts the blocks. The units declare the pointer and
+then the number, the structures the other way round. -d is needed: "%d"
+at DS:2659 is the end of "GEN%d" at DS:2656. Whether the original used
+macros or repeated text for the loops cannot be decided.
+
+
+ini.c (row 206)
+---------------
+Plain C, not through TASM. -i64 makes no difference. Without -d the
+data has 61 bytes for 44. All six routines have a stub.
+Run once, original against recovered code with equal results: ini_number
+(464 cases), ini_get (202), ini_line (27) and ini_trim (9), with the
+texts of all 66 missions and made-up ones. Texts without an end and long
+broken section names were not tried.
+
+
+loadgame.c, savegame.c (rows 196, 209)
+--------------------------------------
+Plain C, not through TASM. savegame.c: "if (present) save_word(...,
+*item); else save_word(..., -1);" gives the shape of the original,
+because the compiler merges the common tail of the two calls. save_info
+writes ui_mode, load_info stores it in ui_mode_wanted: the main loop
+then makes the change.
+
+
+iff.c (row 191)
+---------------
+Plain C with -ml. "- 4" emits SUB/SBB where the original has ADD/ADC;
+hence "+ -4" in the source.

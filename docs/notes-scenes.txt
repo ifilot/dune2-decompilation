@@ -1,0 +1,142 @@
+Cut scenes, animations and pictures: titles.c, sequence.c, meanwhil.c,
+finale.c, credits.c, wsa.c, wsaframe.asm, delta.asm, picture.c,
+dissolve.c, shuffle.c
+======================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. Resident addresses are segment:offset of the image, those
+of an overlay stub segment and offset inside it. Nothing here was run
+unless a line says so.
+
+  titles.c      row 194  32BD:0000..03BB   DS:1DA0..1E44, far rows 106
+                                           to 109, 2AC0:0000..2AEA:000D
+  sequence.c    row 203  32EC:0000..0C93   DS:2054..20B7, 7766..77BF
+  meanwhil.c    row 190  32AD:0000..0130   DS:168A..1921
+  finale.c      row 189  32AA:0000..00B7   DS:1418..1689
+  credits.c     row 183  3290:0000..0DD5   DS:129E..12EF, far data
+                                           2A60:0000..0520
+  wsa.c         row 214  332A:0000..09C7   none
+  wsaframe.asm  row 78   271B:000C..0178   none (table in the code)
+  delta.asm     row 86   290D:0008..02D7   none
+  picture.c     row 197  32C9:0000..0691   none
+  dissolve.c    row 181  3287:0000..0210   DS:729C..76AB
+  shuffle.c     row 102  2A43:000E..01C4   none
+
+
+titles.c (row 194)
+------------------
+That the scene names belong to this file: they begin where the data of
+gameinit.c end (DS:1DA0) and end where the literals of the code begin
+(1E12); one compile of the file gives both; and the order of the far
+data (row 105 of factory.c, 106 to 109, then 110 of mentscrn.c) fits.
+DS:1E45 is alignment. What the fourth table (2AEA:0000, 7 pairs of
+bytes) meant is unresolved; the player gets its address and never reads
+it.
+
+How the introduction is loaded, worked out from the tables and the WSA
+files with the slot sizes seen at start-up (slot 3: 64512 bytes, slot 5:
+64000, slot 7: 63392; slots 3, 5 and 7 together 191904, 5 and 7 127392):
+  INTRO9, INTRO7a, INTRO8a   read from the file frame by frame. INTRO9
+                             needs 304517 bytes to be held whole and
+                             gets slot 5
+  INTRO4                     held in slot 3: 120621 of 191904 bytes,
+                             36480 of them the picture
+  INTRO7b, INTRO8b, INTRO8c  held; they have no first picture and go on
+                             from the scene before them
+  INTRO5                     held; its last offset is not 0, so it has a
+                             difference from the last frame to the first
+Supported: the tables were checked, the flags were not seen in a run of
+the original.
+
+Run once, before the whole-program proof: a player of the introduction
+made of the recovered files went through all 22 scenes and ended with
+black pages and the video mode restored, in 10040 ticks.
+
+
+sequence.c (row 203)
+--------------------
+Plain C, not through TASM. sequence_audio_cue (0757) has no stub and was
+probably static. A byte search for far calls into the file finds only
+titles.c and the callers of meanwhil.c and finale.c. "\r"[0] is read
+from the data (DS:20B6); a named array would give the same bytes. The
+meaning of the scene flags was read from the code, not seen.
+
+
+meanwhil.c, finale.c (rows 190, 189)
+------------------------------------
+-d is needed for both. The levels and houses of the tables come from the
+switch values of the code and from the names of the files (AFINAL..,
+HFINAL.., OFINAL..). The fourth table is as in titles.c.
+
+
+credits.c (row 183)
+-------------------
+credits_scroll (0000) has no stub and was probably static. Without -d
+the data is 90 bytes for 82: "CREDITS" is used twice and stored once.
+The twelve bytes at DS:12CF, a colour map for glyphs, stand between two
+file names in the order of use, as only a literal with NUL characters
+gives it. The text at 2A60:0000 ends with two zero bytes; the second is
+written out in the source, and how the original wrote it is not known.
+credits_unused (DS:12AA) may have had another type or belong to the word
+in front of it.
+
+
+wsa.c (row 214)
+---------------
+Plain C, compiled by bcc directly; memset, strcpy and two helpers for
+long numbers come from the Borland library.
+
+The end of a file and the last frame (confirmed by a run). For a member
+of an archive file_seek gives the size less 1 (original-defects-
+notes.txt, 1D19:1211), so wsa_open keeps one byte less than there is. In
+WESTWOOD.WSA (18 frames, 5165 bytes; the record takes 7656) that byte is
+the end mark of the last frame. When the animation is held in a block of
+its own the decoder then reads its end mark from whatever lies behind
+the record. When it is streamed, or held in slot 3 as the introduction
+does, nothing outside is read. No harm was seen.
+  Run once, original against recovered code with equal results: this
+  file, 138 calls of wsa_display in six cases: a block, a buffer of 8192
+  bytes, slot 3.
+
+
+wsaframe.asm, delta.asm (rows 78, 86)
+-------------------------------------
+Both hand-written. wsaframe.asm saves all registers, uses XCHG for the
+clipping and passes pointers in registers; its frame is that of TASM's
+PROC C with USES, arguments and LOCAL. It does not clear the direction
+flag, and the comparison with the threshold is signed. In delta.asm the
+two decoders by rows come from one macro; the one for XOR pushes BP,
+which the other does not use. The direction flag is left clear.
+
+
+picture.c (row 197)
+-------------------
+The loader calls the three routines in front of it with PUSH CS, CALL
+without NOP. picture_unpack_pixels (0137) has no stub and was probably
+static.
+
+The return value for a CPS picture. The size, 64000, is taken as a
+signed number, -1536, and divided by 8000: picture_load gives 0, not 8
+(confirmed by a run). The callers do not look at it.
+
+Why slot 3 has 64512 bytes. A picture that is unpacked in place lies
+packed at the end of its slot. With 64000 bytes the output of AND.CPS
+runs over the end mark of the packed data before the decoder has read
+it; with 64512 it does not (confirmed by a run with both sizes). At the
+end the mark lies at 64352 for AND.CPS and 56144 for VIRGIN.CPS.
+  Run once, original against recovered code with equal results:
+  AND.CPS, VIRGIN.CPS and TITLE.CPS, each in three ways (18 calls).
+  ILBM files, broken data and shortage of memory were not tried.
+
+
+dissolve.c (row 181)
+--------------------
+"register" on the two loop variables puts them in SI and DI. The lists
+are at DS:729C, 320 words, and 200 words behind them.
+
+
+shuffle.c (row 102)
+-------------------
+Needs -G and -Z: -Z gives the reuse of CL, -G the "add sp,4" after a
+call. With -O added the bytes are the same. "next++; if (...)" is
+needed: "++next" tests the value in AX.

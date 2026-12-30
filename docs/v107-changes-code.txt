@@ -1,0 +1,2320 @@
+WHAT CHANGED FROM v1.0 TO v1.07, ROUTINE BY ROUTINE
+===================================================
+Written on 2026-12-26 by the workers that recovered the files of v1.07,
+one part for each package of files. The summary for a reader, with the
+claims of players side by side, is v107-changes.txt; where the two
+differ, that one was written later.
+
+Every file named here compiles to all bytes of v1.07
+(make dune2-v1.07). What a routine does is read
+from the source; nothing was seen in a running game unless it is said.
+Reasons are judged: certain, likely or guess. "Claims" are the numbered
+statements of a forum thread (list at the end). Line numbers are those
+of src/dune2 and src/dune2-v107 on that day.
+
+Correction to part F, dialog_show (ui/gui.c): the routine called there
+is not window_print but text_draw_backend, so place and colours are
+used. The complete link showed it. In v1.0 the text was the format of
+window_print, where a character from 128 on stands for a packed pair;
+letters with accents needed the plain routine. Reason: likely this.
+
+Parts: A animations, titles, factory window; B saved games, missions;
+C structures; D units and teams; E unit scripts; F screens and dialogs;
+G start of the program, INI files, credits; H map, explosions, houses;
+I sprites, results, main loop.
+
+
+########################################################################
+PART A
+########################################################################
+CHANGES OF PACKAGE A: animations, titles, factory and starport window
+=====================================================================
+Files: scenes/wsa.c, scenes/wsaframe.asm, scenes/sequence.c,
+scenes/titles.c, ui/factory.c. All five are proven byte for byte.
+"certain", "likely" and "guess" are about the REASON; what the code does
+is read from code that is proven.
+The clock runs at 60 ticks a second.
+
+1. What a player can notice
+---------------------------
+
+ui/factory.c, starport_price
+  A unit at the starport costs 40 to 160 percent of its normal price; in
+  v1.0 it was 50 to 170 percent. Still in steps of ten, still at most
+  999 credits, and still the same dice: two random numbers of 0 to 6.
+  Only the fixed part went from 5 tenths to 4 tenths.
+  Reason, likely: the mean was 110 percent and is now exactly 100, so
+  that the starport is as often a bargain as a bad buy. Supported by the
+  arithmetic only.
+
+scenes/titles.c, intro_captions (data)
+  Introduction, the lines "There are no set ..." and "And no rules of
+  ...": each now has a time of 20 steps before it goes; it was 7. A step
+  of this scene (INTRO11, 45 frames in 63 * 6 ticks) is 8 ticks, so the
+  lines stand about 2.7 seconds in place of 0.9, not counting the fades.
+  Reason, likely: the lines went before one could read them. All other
+  captions of the introduction kept their times. Longer translations
+  may have been the occasion, that part is a guess.
+
+scenes/titles.c, intro_logos: the picture "and"
+  The picture between the logos of Westwood and Virgin is now AND.ENG,
+  AND.GER or AND.FRE, by the language; in v1.0 it was AND.CPS.
+  Reason, certain: the German and French versions. The file AND.CPS left
+  INTRO.PAK and AND.ENG, the same bytes, came into ENGLISH.PAK.
+  Nothing changes on the screen in English.
+
+ui/factory.c, purchase_setup: the word "Credits"
+  A picture of 64 by 16 pixels is drawn at the upper edge of the factory
+  and starport window, at x 192. It is the fifth shape of BTTN.ENG,
+  .GER or .FRE and shows the word "Credits".
+  Reason, certain: translation. CHOAM.CPS, which is the same file in
+  both versions, has the English word painted in. The shape goes over
+  it, so in English nothing changes. The main screen does the same
+  (gui.c, screen_redraw, package F).
+
+2. Repairs and changes without a visible effect
+-----------------------------------------------
+
+ui/factory.c, purchase_text
+  The title line asks first whether there is a message at all and then
+  reads its first letter. v1.0 did it the other way round and read the
+  byte at address 0 for a null pointer.
+  Reason, certain: a repair of a slip (it is in
+  original-defects-notes.txt, 3294:0BB0). The result on the screen was
+  always the same.
+
+ui/factory.c, purchase_build
+  The test that leaves the Upgrade button out of a starport is gone. The
+  other test, no button without a price, stayed, and structure_request
+  gives a starport the price 0 in both versions.
+  Does nothing. Reason, guess: a superfluous test taken out.
+
+ui/factory.c, purchase_descriptors (data) and purchase_detail
+  The picture numbers of the buttons are 1 higher; the two pictures that
+  show the size of a building have the numbers 24 and 64, 19 and 59 in
+  v1.0.
+  Changes nothing on the screen. Reason, certain: five shapes in the
+  language of the player (Mentat twice, Options twice, "Credits"; the
+  file BTTN) were put in at number 7, and the later ones moved.
+
+scenes/titles.c, intro_logos: the end
+  With no key pressed v1.0 faded the last picture to black twice; one of
+  the two calls is gone.
+  Does nothing: palette_fade ends at once, without waiting, when the
+  screen has the wanted colours. Reason, certain: a duplicate.
+
+scenes/titles.c, intro
+  The program goes into the mode "introduction" before it loads the
+  texts of the introduction and shows the logos; v1.0 did it after the
+  logos.
+  No visible effect is known. Reason, guess: the change of mode draws
+  the buttons of the game on the hidden page, and in v1.0 the texts of
+  the introduction were already in the place of those of the game then.
+
+3. The format of the animations (WSA files)
+-------------------------------------------
+
+scenes/wsa.c, all routines but wsa_frame_count, wsa_add_far_offset
+  A file may now carry a palette of its own of 768 bytes. The header is
+  a word longer for that, 10 bytes in place of 8: bit 0 of the new word
+  says that a palette follows the table of offsets.
+    wsa_open            new last argument: where to put that palette, or
+                        null. Reads the longer header.
+    wsa_frame_offset, wsa_read_frame_offset, wsa_decode_frame
+                        reckon with the header and the palette
+    wsa_close, wsa_display
+                        only follow the record in memory, whose flags
+                        are a word now (33 bytes, 32 in v1.0)
+    wsa_width, wsa_height, wsa_has_palette
+                        new; no caller was found
+  Nothing of it is used: all callers give null for the palette, and the
+  new word is 0 in every WSA file of v1.07. The game shows what it did.
+  Reason, likely: this is Westwood's common library, and the game took
+  over its newer state, perhaps made for another game. Supported by the
+  unused parts, by the shape files, whose table of offsets changed in
+  the same way without a gain for this game (see claim 32), and by the
+  new rule for the priority page below.
+  A weakness of the new code, not reached: in a file with a palette,
+  wsa_read_frame_offset gives 768 and not 0 for a missing difference, so
+  that the tests for 0 no longer find it.
+
+scenes/sequence.c, sequence_run
+ui/factory.c, purchase_detail, purchase_setup
+scenes/titles.c, intro_logos
+  They pass null as the new argument of wsa_open. Does nothing.
+  Reason, certain: the new argument.
+
+scenes/wsaframe.asm, _wsa_frame_threshold_row and
+_wsa_frame_threshold_transp
+  When a picture is drawn "behind" parts of the screen, only the lowest
+  three bits of the numbers on the priority page count; v1.0 used all
+  eight. (Two masks one after the other, 7Fh and 87h, leave 07h.)
+  Not reached in either version: every call of wsa_display asks for the
+  plain mode.
+  Reason, likely: the same library change was made in raster_draw
+  (sprite.asm, package I), which had the mask 7Fh in v1.0; the upper
+  bits probably got another use. What use is not known.
+
+4. In the text of the source only
+---------------------------------
+  Nothing. Every change in these files changes the program; those that
+  the player cannot notice are marked "does nothing" above.
+
+5. Claims (list at the end)
+------------------------------
+
+Claim 1, "Frigate arrival in T-0" at the starport fixed: CONFIRMED. The
+code that decides it is in house.c, not in the files of A.
+  v1.0, house_update_all (house.c 250-286): the countdown runs only
+  while it is above 0. When it reaches 0 the frigate goes to the first
+  starport without one. If each starport has one, no frigate is made and
+  the count stays 0, so the pass is never entered again: the panel shows
+  T-0 (gui.c 855-859) until another order sets the time anew.
+    if (delivery_head != -1 && starport_due && delivery_delay > 0) {
+        delivery_delay--;
+        if (!delivery_delay) { ...
+            if (created) delivery_delay = delivery_time;
+        }
+    }
+  v1.07, house_update_all (1191:05A9 to 075C): the test "above 0" is
+  gone, the count goes down and is held at 0 or more, and behind the
+  search for a starport there is always one of two: a frigate was made,
+  delay = delivery_time (1191:0752), or not, delay = 1 (1191:075C), to
+  try again in the next pass. So the count is never left at 0.
+  New too: the frigate goes first to the starport where the order was
+  given (starport_index, set in structure_request; 1191:05FB), even if
+  another frigate stands there; only if that one is gone or lost to
+  another house, to the first free one.
+  Limit: read from the instructions of v1.07; house.c is not recovered
+  yet (package H).
+
+Claim 32, another format of the graphics files, header one byte or word
+longer: PARTLY RIGHT.
+  WSA (animations): right, a word longer. v1.0 wsa_open reads 16 bytes,
+  the header of 8 and two offsets, and seeks to 8 (wsa.c 121, 187);
+  v1.07 reads 18 and seeks to 10. The word is a set of flags, 0 in all
+  files. v1.07 cannot read files of v1.0 and the other way round.
+  SHP (shapes): also another format, but not by the header. The table
+  of offsets has 4 bytes for a shape, 2 in v1.0, so that a file can be
+  larger than 64 KB. Seen in every SHP file of both versions (MOUSE.SHP
+  has 7 shapes: 07 00 12 00 77 00 ... and 07 00 20 00 00 00 85 00 ...);
+  the code is the first routine of sprite.asm (package I).
+  CPS (pictures): the same format. CHOAM.CPS, FAME.CPS and others are
+  the same files in both versions.
+  I repeated the comparison of the WSA files: in all but EFINALA.WSA
+  the packed frames are the same bytes. In EFINALA.WSA, the scene
+  of the Emperor in the introduction, the scenes between missions and
+  the finale, 49 frames became 27. In
+  v1.0 many of its differences are 11 bytes long, which is a frame equal
+  to the one before; most of those are gone. The scene lasts as long as
+  before (in the introduction 57 * 6 ticks), so each step takes nearly
+  twice as long.
+
+6. Noticeable, and not in the list of claims
+--------------------------------------------
+Proven, files of A:
+  * The prices of the starport: 40 to 160 percent, not 50 to 170.
+  * Two lines of the introduction stay longer on the screen.
+Read from the code or the data, other packages decide:
+  * German and French, chosen in the setup (all packages).
+  * Saved games of v1.0 are refused: SCENARIO_VERSION is 290h, 257h in
+    v1.0. A new text says "Original saved games are incompatable with
+    the new version. The battle will be restarted." (B)
+  * A frigate goes to the starport that ordered. (H, C)
+  * The stock of the starport grows much more slowly: a try at one more
+    unit of a random type every 30 seconds (1191:0192), and none for a
+    type of which it has 10 or more (1191:0200). In v1.0 there was a
+    try in every pass, because 60 * 600 does not fit in 16 bits and the
+    time set lay in the past (house.c 83 and 150, a known defect). (H)
+  * The scene of the Emperor (EFINALA) in the introduction, in the
+    scenes between missions and in the finale moves in fewer steps, see
+    claim 32.
+
+
+########################################################################
+PART B
+########################################################################
+CHANGES OF PACKAGE B: SAVED GAMES AND MISSIONS
+==============================================
+game/mission.c, game/loadgame.c, game/savegame.c, game/scenload.c.
+All four compile to every byte of v1.07. What is said here comes from
+reading the code of both versions; nothing was run. Effects in play are
+deduced. "campaign_level" counts the levels won, from 0.
+
+IN SHORT
+--------
+* v1.07 cannot continue a saved game of v1.0. It takes three things from
+  the file, the house, the mission and the level, warns, and starts that
+  mission from the beginning. v1.0 ended the program when a file had
+  another version than its own. Nothing is converted.
+* load_info did not grow. It shrank by 15 instructions: 268 of the v1.0
+  source, 253 in v1.07. The 218 of the first survey came from an
+  alignment that slipped after the lines removed at the top.
+* Nothing replaced the writing of scenario files. The routine that did
+  it is an empty shell and its file has no code any more.
+* Loading was repaired in several places: scripts that stood still, the
+  uncovered corners, units inside a starport, structures in work.
+
+ANALYSIS 1: WHICH SAVED GAMES v1.07 CAN LOAD
+--------------------------------------------
+The first word of the chunk INFO is the version: 257h in v1.0, 290h in
+v1.07.
+
+v1.0, load_info (loadgame.c). Tests the word after the record was read:
+    if (scenario.version != SCENARIO_VERSION) {
+        dialog_show(text_string(STR_OLD_SAVE_GAME_FILE_IS), -1);
+        game_cleanup();
+        exit(0);
+    }
+The text is "Old save game file is incompatable with latest version."
+
+v1.07, load_game (mission.c). Tests it before load_info is called:
+    if (((Scenario far *)buffer)->version != SCENARIO_VERSION) {
+        position = buffer + the scenario record (230 bytes) + 22
+        scenario_number = the word there
+        campaign_level  = the word after it
+        scenario_request = SCENARIO_REQUEST_START;
+        the chunk PLYR is read; the first house marked as the human one
+        becomes player_house
+        dialog_show(text_string(STR_WARNING_ORIGINAL_SAVED), -1);
+    }
+(the first two lines are shortened here). finish_load is left out. The
+main loop sees scenario_request and calls mission_start_brief: briefing,
+then the mission from its scenario file.
+
+  version 290h    loaded in full
+  any other       house, mission and level; the mission starts anew
+  no INFO         the program ends without a message
+
+The test is "not equal", so a file of any version gets this treatment,
+not only one of v1.0. The offset 22 is right for v1.0: the members in
+front of it are the same.
+
+Lost with an old file: buildings, units, credits, score and time of the
+mission. Also region_chosen, the regions attacked so far. It keeps what
+the running program has, 0 when loaded from the start menu, so the map
+of Dune can offer a region again that was attacked before.
+
+The layout of the file differs in one word only: INFO of v1.07 ends with
+starport_index. The records of the houses, units, structures, teams and
+tiles have the same size. A conversion would have been possible. Why it
+was not done is not known (guess: numbers that are in the saved records
+mean something else now, such as the places in the scripts of the *.EMC
+files, the pool slots of sandworms and saboteurs, and image numbers).
+
+In the other direction: v1.0 ends with its message when it is given a
+file of v1.07.
+
+ANALYSIS 2: WHAT REPLACED THE WRITING OF SCENARIO FILES
+-------------------------------------------------------
+Nothing. In v1.0 campaign_save_scenario (mission.c) called scenario_save
+(scensave.c), which wrote the running game back into SCEN*.INI: a tool
+of the makers. No caller was found in v1.0. In v1.07 the routine is
+still there, with its entry in the overlay, but empty. scensave.c has an
+empty row, and its literals ("GEN%d", "ID%03d") are not in the EXE any
+more. Likely reason: 2139 bytes of dead code left out (likely; the row
+and the empty routine show that the body was taken out on purpose). What
+else belongs to an editor is still there: the lines of save_game and
+others that ask for editor_mode, which nothing switches on.
+
+ROUTINE BY ROUTINE
+------------------
+
+mission.c, mission_start
+  checks_suspended is counted up and down, v1.0 set it to 1 and 0. It is
+  not 0 while something is being loaded; then things off the map are
+  found by the searches too. No effect here: it is 0 before.
+  Reason: a nested use must not end the state too early (likely, the
+  other users count as well).
+
+mission.c, finish_load (runs after a scenario or a saved game is read)
+  1 Units and structures that are off the map are passed over.
+    v1.0 uncovered the map around every unit and structure of the
+    player, also those not on the map. A reinforcement that is still to
+    come has the position FFFFFFFFh, which is the tile 63,63: the lower
+    right corner. A building in work in a construction yard has position
+    0: the upper left corner, after loading a saved game. v1.0 also took
+    that 0 as the location of the house when the building was a palace.
+    Reason: repairs a defect (certain; not in original-defects-notes).
+    See claim 6.
+  2 A starport that holds a unit is made "ready" again, with the time
+    left at least 1 if there is any. If the unit is not in use or not
+    off the map, the starport forgets it.
+    Reason: a delivery that was being unloaded when the game was saved
+    must go on, and a wrong link must not block the starport (likely).
+  3 The script of every structure on the map starts at its beginning. In
+    v1.0 it went on where it was saved.
+    Reason: see load_pc below; with this no place in a script of a
+    structure has to fit any more (likely). Only the place is set, not
+    the stack of the script; whether that matters was not looked into.
+  4 The structure to be placed is looked up here by its number. If there
+    is none, the pointer is cleared; v1.0 kept the old pointer.
+    Reason: no pointer left over from the game before (likely).
+  5 checks_suspended is counted here as well. No effect, both callers do
+    it already.
+
+mission.c, load_game
+  1 Old saved games: see analysis 1. Reason: a player with v1.0 games
+    must not be thrown out of the program (certain, the text says so).
+  2 A file that is not there ends the program without the message "No
+    more scenarios to load at this time.  Press any key to exit." The
+    menu lists only files that exist, so a player hardly sees it.
+    Reason: a text in English only, in a program that now has three
+    languages (guess).
+  3 A file without INFO ends the program. v1.0 went on with an empty
+    game (reason likely: a damaged file).
+
+mission.c, campaign_save_scenario
+  Empty. See analysis 2.
+
+mission.c, reset_game (before every mission and every load)
+  A structure that waits to be placed is forgotten: placement_type,
+  placement_structure, placement_result and selection_saved_tile are
+  reset, and a variable that nothing reads. In v1.0 the first two were
+  left. finish_load then gave the selection frame the size of that
+  structure, if one was still waiting when a mission was started again.
+  Reason: repairs this (likely; whether the state can be reached with
+  the menu was not checked).
+
+mission.c, brief_show and house_choose
+  The mentat's texts go through text_unescape, for the accents of German
+  and French. No change in English is intended.
+  Reason: three languages (certain).
+
+mission.c, house_choose
+  The pictures HERALD and MISC, which have words in them, get the
+  extension of the language. HERALD.CPS and MISC.CPS moved from DUNE.PAK
+  to ENGLISH.PAK as HERALD.ENG and MISC.ENG.
+  Reason: three languages (certain).
+
+mission.c, brief_dialog
+  One more argument 0 for wsa_open (palette in the file, not wanted).
+  The text of the source only; nothing happens otherwise.
+
+loadgame.c, load_info
+  The test of the version is gone, load_game does it. The structure to
+  be placed stays a number until all structures are there (finish_load).
+  starport_index, the starport where the player ordered, is new.
+  Reason: with several starports the frigate goes to the one that
+  ordered, also after loading (likely; the user of the number is
+  house_update_all, package H).
+
+loadgame.c, load_map
+  The number of a tile is cut to 13 bits (1FFFh). No effect with a file
+  of the game: the map has 1000h tiles and save_map writes nothing else.
+  The mask would have to be 0FFFh to protect the map.
+  Reason: a safeguard (guess).
+
+loadgame.c, load_houses
+  1 A record whose number is outside the pool is skipped (also in
+    load_units, load_structures and load_teams). v1.0 copied it through
+    a null pointer. A safeguard against damaged files (likely).
+  2 If the player has a starport order on its way but the countdown is
+    not above 0, it becomes 1. In v1.0 such an order was never delivered
+    until another was placed: house_update_all does nothing at 0.
+    Reason: repairs orders that were saved in that state (likely).
+    House.delivery_delay is a signed number now; house_update_all in the
+    EXE shows it too.
+
+loadgame.c, load_units
+  Every unit is marked as seen by its own house.
+  Reason: the program now counts the units in sight from this mark
+  (unit_list_sort_pass, package D) (guess).
+
+loadgame.c, load_pc, and savegame.c, save_pc
+  A script that has stopped has no place in the program (a null
+  pointer). v1.0 made a number of it like of any other place, and on
+  loading a pointer that is not null: segment of the script data, offset
+  0 or 1. The stopped script of a unit, a structure or a team then ran
+  on at a wrong place. v1.07 keeps the null pointer on both sides.
+  Reason: repairs a defect (certain by the arithmetic; the effect was
+  not observed; not in original-defects-notes).
+
+savegame.c, save_info
+  Writes starport_index as the last word, and the version 290h.
+
+scenload.c, scenario_load
+  From campaign_level 3 on (the fourth mission, scenario 8 and up) a
+  unit that the scenario file puts outside the part of the map in play
+  is removed. Checked against the 66 scenario files of both versions:
+  four units in three files.
+    SCENA018  Ordos Deviator 63,40 and Ordos Troopers 63,37
+    SCENH017  Atreides Launcher 63,15
+    SCENO018  Harkonnen Launcher 63,15
+  All stand in column 63, one beyond the right edge of the map of 62 x
+  62 that begins at 1. They belong to the computer, and the player could
+  not see or reach them there. In the first levels six files have units
+  outside too: SCENA001, SCENH001 and SCENO001 to SCENO004. They stay,
+  and the files were not corrected.
+  Reason: enemies out of reach (likely). Why not from the first level on
+  is not known.
+  Everything else in the routine is as it was, with the defects noted in
+  original-defects-notes: TimeOut, the '+' of a reinforcement, the place
+  that is not in the list, the third byte of a map key.
+
+CLAIMS
+------
+Claim 6: the corners of the map are no longer uncovered at the start.
+  CONFIRMED, with a correction: by the code it is one corner, the lower
+  right one, when a mission starts.
+  v1.0, scenload.c, scenario_load makes each reinforcement at once:
+      unit = unit_create(-1, id, j, POSITION_NONE, 0);
+  mission.c, finish_load, runs with checks_suspended set, so that
+  unit_first gives units off the map too:
+      unit_reveal(unit);
+      Unit_Mark(MARK_ENTER, unit);
+  unit.c, unit_reveal tests only unit->position (not 0, and FFFFFFFFh is
+  not 0) and whether the unit is the player's or an ally's; Sight_From
+  then uncovers around the tile 63,63. Unit_Mark refuses such units.
+  It shows only on the full map (MapScale 0), where the player sees up
+  to 62,62: scenarios 5 to 22, the third mission and later. In each of
+  them the player has reinforcements. The size is that of their sight, 3
+  tiles for a tank. The upper left corner belongs to a loaded game, when
+  a building was in work or waited to be placed (structure_reveal,
+  position 0). v1.07 has three barriers, each enough by itself for the
+  units:
+      finish_load   if (!(unit->flags & OBJECT_OFF_MAP))
+      unit_reveal   the same test and one for POSITION_NONE (package D)
+      Sight_From    if (!In_Radar(center)) return; (package H)
+  and in finish_load, for the structures,
+      if (building->flags & OBJECT_OFF_MAP) continue;
+
+Claim 2: the numbers in stock at the starport given in a scenario are
+now used correctly.
+  CONFIRMED in effect, but the reading of the scenario did not change.
+  scenload.c, scenario_load, both versions, section CHOAM:
+      field.team.action = atoi(value);
+      starport_stock[i] = field.team.action;
+  The table is saved and loaded in both versions in the same way.
+  The difference is what happens to the numbers afterwards, house.c,
+  house_update_all (package H). v1.0:
+      tick_available = clock_game_ticks + 60 * 600;
+  60 * 600 is too large for an int and gives -29536, so the time is
+  never ahead: in each pass a random type, if it is sold, gets one more,
+  and the numbers of the scenario are soon meaningless. v1.07:
+      tick_available = clock_game_ticks + 60 * 30;
+      if (starport_stock[type] && starport_stock[type] < 10) {
+  one more of a random type each half minute, up to 10.
+  Second, structure_request (structur.c, package C) finds out how many
+  units can be had. In v1.0 the last type of a round alone decided
+  whether there was another round, so fewer could be offered than were
+  in stock; v1.07 goes on while any type got one. Scenarios 14 to 22,
+  the sixth mission and later, have such numbers (section CHOAM), and
+  SCENA001.
+
+The new text "Warning: Original saved games are incompatable with the
+new version. The battle will be restarted." (number 338)
+  It appears right after the player picks a saved game that is not of
+  version 290h, in the start menu or in the menu of a running game,
+  before the briefing. Then the mission starts anew as said above
+  (load_game). In the start menu initialize_game (gameinit.c, package I)
+  leaves scenario_request alone for this; v1.0 set it to 0 there. The
+  older text 16, "Old save game file is incompatable with latest
+  version.", is no longer used by the loader, its only user in v1.0.
+
+Changes a player can notice that the list lacks
+  * An old saved game restarts its mission with a warning; v1.0 ended
+    the program.
+  * After loading, units, buildings and teams whose script had stopped
+    no longer run on at a wrong place; what that looked like in v1.0 was
+    not seen.
+  * A starport order that was stuck when the game was saved arrives
+    after loading, and the frigate goes to the starport that ordered.
+  * Four enemy units outside the map in scenarios 17 and 18 (seventh
+    mission) are gone.
+  * Possibly: a building that waited to be placed is forgotten when a
+    mission is started again (see reset_game).
+  * The choice of the house and the mentat's texts can be German or
+    French, if the files are there.
+
+
+########################################################################
+PART C
+########################################################################
+CHANGES IN v1.07, PACKAGE C: STRUCTURES
+=======================================
+Files game/strupool.c (row 19), game/structur.c (row 11) and
+game/struscr.c (row 8). All three compile to every byte of v1.07, so
+the lists of changed routines are complete for these files. What the
+game does is read from the source; nothing was run. The reasons are
+judged: certain, likely or guess. "Listed" means that the defect
+stands in original-defects-notes.txt.
+"Computer house" is a house that is not the player's.
+campaign_level counts from 0: 0 is campaign 1, 8 is campaign 9.
+
+strupool.c
+----------
+structure_recount
+  Counting anew all structures no longer adds them to the unit count of
+  their house; it only sets that count to 0.
+  Reason, certain: repairs a listed defect. Structures and units were
+  counted in the same member, so a house could seem to have more units
+  than it had and reach its unit limit too early.
+
+structure_allocate, structure_pool_initialize, structure_by_index
+  82 places in place of 80. 79 are for structures that stand on the map,
+  the last three for one wall, one large slab and one small slab.
+  Reason, certain: slabs and walls, which use a place only until they
+  are laid, can be built when the map is full. The price: a second slab
+  of the same kind in work (two construction yards) shares the place of
+  the first one; the routine does not test for it.
+
+structur.c
+----------
+structure_place
+  1 A computer house places a structure without asking for a site; in
+    v1.0 only in the editor mode, which nothing turns on.
+    Reason, certain: repairs a listed defect. The test for a site asks
+    for something of the PLAYER beside it, so in v1.0 a computer house
+    could put a lost structure back only next to the player's; else it
+    took the price back and built the same structure again.
+    Side effect: the ground and structures in the way are not tested
+    either; units on the tiles are removed as before.
+  2 The script of the structure is set to its start twice. Alters
+    nothing. Guess: left over from a search for the script errors
+    treated in structure_update_all.
+
+structure_site
+  While a scenario is loaded v1.0 accepted every site at once. Now a
+  tile that is in use or outside the map is refused, and the tiles
+  without a slab are counted; ground and neighbours still do not matter.
+  A refusal matters for walls and slabs only, as structure_place goes on
+  for the others in that state.
+  Reason, guess: errors in scenario files. The strength that is taken
+  for missing slabs is set back to full by the loader for the usual
+  entries.
+
+structure_death
+  1 New: what is inside goes with the structure. Units inside (a
+    harvester in a refinery, a finished tank) are removed, and the
+    structure in work in a construction yard is destroyed too. v1.0 left
+    their records in use, so places in the two pools were lost for good.
+    Reason, certain for the units: they filled the pool.
+    By reading, the part for the construction yard does not reach its
+    aim: the structure in work is not on the map, structure_next passes
+    it over, so its script never runs and never frees the record. A
+    windtrap in work also lowers the count of windtraps though it was
+    never added, and a computer house gets its full price.
+  2 A computer house gets half the price more for a lost structure in
+    the last campaign. v1.0 asked for campaign_level above 8, which no
+    mission has; now above 7.
+    Reason, certain: the test was off by one and never true. Not listed.
+
+structure_request
+  1 The starport's list shows the right numbers. v1.0 looked for free
+    unit places in rounds and stopped as soon as the last type of a
+    round got none, so other types were offered in too small a number.
+    Reason, certain: repairs a listed defect.
+  2 If an ordered unit cannot be made, its price is paid back; in v1.0
+    the money was gone. Reason, certain. Two gaps by reading: the list
+    price is paid back, not the price of the day that was paid; and of
+    several units of one type only one is paid back, as the loop goes on
+    to the next type.
+  3 New: the starport that took the order is remembered
+    (starport_index, also in saved games). house.c sends the frigate
+    there if it can. Reason, likely: with two starports it went to
+    another one; see also claim 1, package H.
+  4 The game clock is stopped before the window and started after it.
+    It was stopped already by the change of the screen mode, so the only
+    effect is that it runs while pictures are loaded again.
+    Reason, guess: a safeguard.
+  5 Units tried out for the list are freed after their link was read,
+    not before. No effect, as freeing leaves the link.
+
+structure_options
+  The construction yard of a computer house may build everything its
+  campaign and house allow, without the structures that are required
+  and without the upgrade.
+  Reason, certain: so that it can build again what it lost, also when it
+  lost a windtrap or refinery with it. See claim 8.
+
+structure_power
+  Does nothing for a house that is not in play. v1.0 wrote through a
+  null pointer then. Reason, likely: a safeguard.
+
+structure_target
+  The distance from a unit to a structure it may attack goes to the
+  centre of the structure, in v1.0 to its top left corner. A large
+  structure is now found from the right and from below as well as from
+  the left and above. Reason, likely: this. For heavy factory, hi-tech,
+  refinery and repair bay the "centre" of the table is still too far to
+  the right (listed).
+
+exit_tile
+  A unit that leaves a structure is not put on the edge of a mountain
+  any more (v1.0: only not on the mountain itself).
+  Reason, likely: vehicles stood there and could not go on. The listed
+  defect of this routine, that it looks at every second tile only, is
+  still there.
+
+struscr.c
+---------
+structure_update_all
+  1 Repair is five times cheaper: 5 hit points for the price of 2, not
+    of 10. Examples for half the strength, by the arithmetic of the
+    routine: heavy factory 100 credits (560), windtrap 40 (280), palace
+    0 (800). Reason, likely: balance. In v1.0 a full repair cost more
+    than a new structure.
+  2 A computer house gets 3, not 5, for each step of a repair in
+    campaigns 1 to 3. Reason, likely: easier first missions.
+  3 A computer house produces slower in early campaigns: 37 percent of
+    the full speed in campaign 1, 8 percent more in each further one,
+    99.6 in campaign 9. The cost falls with the speed, so the price
+    stays.
+    Reason, likely: the same; it also balances that it now rebuilds.
+  4 A repair bay that is on hold goes on when the house has credits. In
+    v1.0 it stayed on hold when a repair of the bay itself ended for
+    lack of money, and the vehicle stayed inside.
+    Reason, likely: this case.
+  5 A structure whose script has ended gets it started again. The new
+    BUILD.EMC of v1.07 has no script that ends: each closes with an
+    endless loop of pauses. In v1.0 most scripts ended, and each end
+    broke off the update of all structures behind it in the list.
+    Reason, certain: repairs a listed defect, from two sides. The
+    "return" itself is still in the program.
+  6 For a windtrap a counter goes up and down again. Alters nothing.
+    Guess: a place to stop at in a debugger.
+
+vm_structure_find_target
+  Two tests changed places. Alters nothing. The listed defect stays: a
+  turret takes the last unit in range, not the nearest.
+
+vm_structure_rotate_turret, vm_structure_fire (with BUILD.EMC)
+  The script keeps the target of a turret in a variable of the
+  structure, no longer on its stack. The turret works out the direction
+  itself and stops turning and firing when the variable is 0;
+  unit_untarget (package D) sets it to 0 when the target is gone.
+  Reason, certain: v1.0 turrets went on aiming at a unit that was dead
+  or whose record was in use for another unit.
+
+vm_structure_fire
+  Rockets of the rocket turret do 30 points of damage (40), shells of
+  both turrets 20 (25). Reason, likely: balance.
+  A case for a rocket type that cannot occur is gone; no effect.
+
+vm_structure_refine
+  1 Computer houses get 6 to 9 credits at random for a unit of spice,
+    7.5 on average; v1.0 always 10. The player still gets 7.
+    Reason, likely: balance.
+  2 The sums of harvested spice for the score stop at 65000. In v1.0
+    they could run over 65535 and start at 0 again.
+    Reason, certain. But there is a NEW MISTAKE: in the branch for the
+    enemy the sum of the player is copied into that of the enemy. So
+    after each load of the enemy both are equal, and the score screen
+    does not show what the enemy harvested.
+
+vm_structure_destroy
+  In French (language 1) the message says the structure first, then the
+  house. Reason, certain: word order of the translation.
+
+vm_structure_deploy
+  A picture number is one higher, as all pictures behind the five new
+  button shapes. The same picture.
+
+
+CLAIMS (list at the end)
+=========================
+Lines are those of src/dune2 (v1.0) and src/dune2-v107 (v1.07).
+
+ 5 Broken frame of the gun turret: CONFIRMED, in the data. The code is
+   not concerned: vm_structure_rotate_turret adds the direction to the
+   same table in both. ICON.MAP group 23 (gun turret), entry 3, that is
+   direction 1, north-east: tile 367 of v1.0 and its tile 357 in v1.07
+   differ in 12 of 256 pixels. All other entries of groups 23 and 24
+   (rocket turret) have the same pixels in both.
+
+ 8 The computer rebuilds more: CONFIRMED.
+   structur.c 135 / 136, structure_place: "forced" was
+     owner != player_house && editor_mode      v1.0
+     owner != player_house || editor_mode      v1.07
+   structur.c 953 / 1008, structure_options: what is required counts for
+   the player only. struscr.c 276 / 295, the use of the rebuild list, is
+   the same in both. "More often": in v1.0 it built as often, but got a
+   structure placed only beside one of the player's. Against it works
+   the slower production (struscr.c 238 in v1.07). It rebuilds only
+   types from its list of 5 lost structures, and needs a yard.
+
+ 9 Repair costs less: CONFIRMED. struscr.c 180 / 189:
+     Cardinal_To_Fixed(TYPE->hitpoints, 10)    v1.0
+     Cardinal_To_Fixed(TYPE->hitpoints, 2)     v1.07
+   for each 5 hit points. About a fifth.
+
+10 Palace repair is free: CONFIRMED, by the same line. The fraction is
+   2 * 256 / 1000, rounded down to 0, for the 1000 hit points of the
+   palace. In v1.0 it was 10 * 256 / 1000 = 2, and a step cost 8. No
+   other type has more than 512 hit points, so only the palace is free.
+
+11 At most 80 structures instead of 81: PARTLY RIGHT. One fewer is
+   right, the numbers are 79 (strupool.c 178, i < SLOT_WALL) instead of
+   80 (strupool.c 153, i < POOL_SIZE). A structure in work counts too.
+   Where the count of the forum has one more is not known.
+
+12 Slabs and walls at the limit: CONFIRMED. strupool.c 163 to 175 in
+   v1.07 gives them a record of their own; v1.0 searched all 80 places
+   and refused with "Unable to create more".
+
+19 Turrets ignore Fremen and sandworms: NOT DECIDED by my files.
+   vm_structure_find_target has the same two tests in both (struscr.c
+   541, 543 / 579, 580): the unit is no ally, and the house of the
+   turret has seen it. So a difference can only come from who counts as
+   having seen the unit: visibility_add (level.c, package H) and its
+   callers. "Allied" did not change: Fremen and their sandworms are
+   allies of Atreides, so by this test turrets of Atreides pass them
+   over in v1.07 as well.
+
+25 Fewer animation frames: CONFIRMED for hi-tech factory and repair
+   bay, WRONG for the heavy factory. The animation programs and their
+   tables are the same; the pictures in ICON.MAP and ICON.ICN changed.
+   Distinct tiles of the group, v1.0 / v1.07: hi-tech (14) 25 / 19,
+   repair bay (22) 25 / 21, heavy factory (13) 23 / 23, no pixel
+   changed. 399 tiles became 389, exactly these ten.
+
+28 Silo 1000, refinery unchanged: CONFIRMED, in the data:
+   structure_types in strudata.c, storage 1005 / 1000 for the silo, 1005
+   in both for the refinery. structure_power adds the numbers up
+   (structur.c 1064 / 1121) and is the same in both.
+
+30 Structure finished by a captured yard: CONFIRMED for v1.0, and by
+   reading NOT FIXED. unit_enter (unit.c 1366 to 1377 of v1.0) gives the
+   yard a new owner. For what is inside it calls unit_get(link), but the
+   link of a yard is the number of a STRUCTURE: the structure in work
+   keeps the old owner, and a unit that happens to have this number gets
+   the new one. structure_place then uses the owner of the structure.
+   The only change to unit_enter in v1.07 is a test for 0 hit points
+   (seen in the comparison; unit.c is package D). In v1.07 such a
+   structure, not being the player's, can even be placed anywhere.
+   Structures started after the capture belong to the new owner in both.
+
+31 Power of a captured windtrap is not counted: WRONG for the power
+   itself, in both. unit_enter calls structure_power (unit.c 1376),
+   which adds up all structures of the owner (structur.c, v1.0, from
+   1061 on).
+   What can give the impression: a structure is captured below a quarter
+   of its strength, and a damaged windtrap supplies only half until it
+   is repaired; and the number of windtraps (House.windtraps) is not
+   raised by a capture, so the panel divides the power needed by
+   a number that is too small (gui.c, STRUCTURE_WINDTRAP).
+
+What a player could notice and the list lacks
+  * Turrets do less damage: 30 for 40, 20 for 25.
+  * The computer earns less from spice: 6 to 9 for 10.
+  * The computer produces and repairs slower in early campaigns.
+  * In the last campaign it gets half the price more for a lost
+    structure.
+  * Units inside a destroyed structure no longer use up unit places.
+  * The starport offers the full number of each type, pays back what
+    cannot be delivered, and the frigate comes to the starport of the
+    order.
+  * A repair bay that stopped for lack of money starts again.
+  * Units do not come out onto the edge of a mountain.
+  * Turrets stop firing when their target is gone.
+  * The score screen shows a wrong harvest for the enemy (new mistake).
+
+
+########################################################################
+PART D
+########################################################################
+CHANGES IN v1.07, PACKAGE D: units and teams
+============================================
+Files: game/unitpool.c, game/unit.c, game/unitdata.c, game/team.c. All
+four are proven: every byte of code and data of v1.07.
+
+How to read this. "What" is what the code does; it follows from sources
+that compile to the bytes of both versions. Nothing was run. "Why" is a
+judgement: certain, likely or guess, with what supports it.
+"Defects note" is original-defects-notes.txt. "Seen by
+the listing" means: read in the listing of differences of a file that
+this package does not recover (mapview.c, unitscr.c, level.c, ...), so
+the worker of that file may correct it. UNIT.EMC, BUILD.EMC and TEAM.EMC
+are the scripts in DUNE.PAK; the patch changed all three. They were
+decoded for this note from both PAK files, and only the places named
+here were read.
+
+Contents: 1 changes that belong together; 2 unitpool.c; 3 unit.c;
+4 unitdata.c; 5 team.c; 6 claims; 7 what the list of claims lacks.
+
+
+1  Changes that belong together
+-------------------------------
+  Units aim at aircraft                   unit_priority, two new flags
+                                          in the table, 'thopter 25 hit
+                                          points, slower anti-air rocket
+  Saboteurs are drawn                     slots in the table, mapview.c
+  Dead units are let go at once           unit_move, unit_damage,
+                                          unit_untarget, unit_enter
+  Units inside something do not act       unit_exists, unit_reveal,
+  as if they were on the map              harvester_ensure
+  The count of friends and enemies        unit_list_sort_pass
+  The place to gather of teams            team_strike
+
+
+2  game/unitpool.c
+------------------
+unit_list_sort_pass
+  What: at each update of the map view the game counts afresh the units
+  the player can see, friend and enemy. The outpost panel shows the two
+  figures. v1.0 added and took off one at a time as units came into
+  sight and left it.
+  Why: certain, a repair. The defects note (11D0:0BC4 visibility_clear)
+  has it: adding asked "allied?", taking off asked "same house?", so the
+  figures drifted, even below 0. The routines in level.c changed too
+  (visibility_add and visibility_clear, package H).
+  New mistake: the loop stops one short of the last unit, which is not
+  counted; and when two units change places in the list, one is looked
+  at twice and the other not at all.
+
+unit_exists
+  What: "does this house have a unit of this type" no longer counts
+  units that are inside a building or a carrier, unless the switch
+  checks_suspended is set.
+  Why: likely, a repair. The caller in v1.0 set that switch, but the
+  routine never looked at it; unit_next, next to it, always did.
+
+unit_allocate
+  What: a sandworm placed by a scenario is gone after 3 attacks, not 5.
+  Why: likely balance: worms do less harm. Together with 2 worms at
+  most on a map, not 3 (section 4).
+
+unit_get
+  What: gives "no unit" when there is no memory for units yet.
+  Why: guess, a safety test. No case in play is known where it matters.
+
+
+3  game/unit.c
+--------------
+unit_move, running over infantry
+  What: a soldier that is run over is deselected at once, and every
+  unit, turret and team that aimed at it forgets it. In v1.0 that came
+  only when its death was over.
+  Why: likely a repair: nobody shoots at, or gives orders to, a man who
+  is dead already.
+
+unit_move, sonic blast
+  What: v1.07 works out whether a wall in the way of a sonic blast
+  falls, with the rule that explosions use, and then does nothing with
+  the answer. Walls stand as before. The only effect is that one random
+  number may be drawn.
+  Why: certain that it has no effect. Guess: an unfinished feature, or
+  one taken back; the code is that of explosion_start (explosn.c)
+  without its last part. The rest only alters the text of the source:
+  the damage is worked out once and kept in a variable.
+
+unit_damage, the message
+  What: "unit destroyed" is spoken only if the unit was alive before the
+  hit.
+  Why: likely a repair. In v1.0 an enemy unit that was dying already
+  and was hit again could be announced again. For a unit of the player
+  another test prevented that. A saboteur is still announced without
+  the test.
+
+unit_damage, Fremen
+  What: nothing. A test for Fremen infantry is gone that could never
+  succeed.
+  Why: certain, the defects note has it (17BE:0AF3).
+
+unit_damage, smoke
+  What: a harvester below half strength smokes, as tracked and wheeled
+  vehicles did already.
+  Why: likely an omission put right: the harvester has a kind of
+  movement of its own, and the test did not name it.
+
+unit_priority
+  What: units choose aircraft as targets by themselves. Two new flags in
+  the unit table decide: which types may be a target (all but shots) and
+  which can aim at aircraft (troopers, single trooper, rocket launcher).
+  An aircraft of the player is left alone while it is over ground that
+  the player has not uncovered. In v1.0 no unit chose an aircraft this
+  way. A computer unit that was hit by one could shoot back at it
+  (explosion_start, explosn.c).
+  Why: certain that it is a new ability and not a slip: vm_fire in
+  unitscr.c has a new case for a target that flies (seen by the
+  listing), and the table has the flags. Guess for the uncovered ground:
+  the player is not to lose an aircraft to something he cannot see.
+
+prey_score (what a sandworm hunts)
+  What: a harvester that works but does not move is no longer worth four
+  times as much. A target less than 2 tiles away is worth double.
+  Why: likely balance: harvesters are a little safer, and the worm
+  takes what is nearest.
+  New mistake: for a moving trike or quad next to the worm the value is
+  40000, too large for the 16 bit number, and becomes negative. The worm
+  then does not choose it. By reading; not seen in a game.
+
+harvester_ensure (the free harvester)
+  What: a house without a harvester gets one if it has a refinery. v1.07
+  looks for harvesters inside buildings and carryalls one by one, and
+  passes over the heavy factory. So a harvester that is still being
+  built there no longer counts as one you have. v1.0 counted it, and
+  sent none.
+  Why: likely a repair: with the last harvester lost and a new one in
+  work or on hold, a house without money got no help.
+  Limit: only the first unit in a building is looked at.
+
+unit_deliver (the carryall that brings a unit)
+  What: a carryall that delivers for a hostile house now gets the mark
+  that makes it fly off after its work, when the house has a carryall.
+  The new carryall is itself counted, so in effect it always gets the
+  mark. In v1.0 it stayed, and with every delivery the computer had one
+  carryall more. For the player and his allies nothing changes.
+  Why: likely a repair: the computer collected free carryalls, and they
+  used up the 11 slots they share with 'thopters. Guess: "keep the
+  first one" was meant, and that the test always succeeds is a slip.
+
+unit_describe
+  What: in German the message line says type, then house; the other
+  languages house, then type, as before. A harvester that is full is no
+  longer called "harvesting".
+  Why: certain for the first, the test asks for language 1, German. The
+  second is likely a repair of a wrong text.
+
+unit_reveal
+  What: a unit inside a building or a carrier, or one without a place on
+  the map, does not uncover ground.
+  Why: likely a repair.
+
+unit_enter
+  What: a unit that arrives at a building with no hit points left is
+  removed. In v1.0 it went in, or captured a building that was about to
+  go.
+  Why: likely a repair: a unit could get into a building that was gone
+  a moment later.
+
+step_cost (finding a way)
+  What: a saboteur's way leads only through walls of enemies. In v1.0 it
+  could lead through walls of his own side, and he blows up at the first
+  wall he enters.
+  Why: likely a repair.
+
+unit_untarget
+  What: when a unit is gone, gun and rocket turrets forget it as their
+  target too.
+  Why: certain that it belongs to a change of the script of buildings:
+  BUILD.EMC of v1.07 keeps the target of a turret in variable 2, which
+  this code clears; that of v1.0 kept it in a local value of the script.
+  The effect: a turret does not go on aiming at a number that may by
+  then belong to another unit. The step "leave the team" moved behind
+  this loop, which changes nothing.
+
+
+4  game/unitdata.c, the table of units
+--------------------------------------
+Real changes
+  'Thopter       hit points      10 -> 25
+  Sonic Tank     range            9 -> 8 tiles
+                 damage          65 -> 60
+  ARocket        speed          200 -> 160   the rocket of the rocket
+                                             turret
+  Harvester      wreck picture    0 -> 165
+  Saboteur       pool slots   16-18 -> 20-21 at most 2 at a time, not 3
+  Sandworm       pool slots   19-21 -> 16-17 at most 2 at a time, not 3
+  Frigate        hit points     500 -> 100   no effect found: a frigate
+                                             takes no damage in either
+                                             version (unit_damage)
+New flags
+  2000h, may be a target: Carryall, 'Thopter, Infantry, Troopers,
+         Soldier, Trooper, Saboteur, Launcher, Deviator, Tank, Siege
+         Tank, Devastator, Sonic Tank, Trike, Raider Trike, Quad,
+         Harvester, MCV, Sandworm, Frigate. Not: Death Hand, Rocket,
+         ARocket, GRocket, MiniRocket, Bullet, Sonic Blast.
+  1000h, aims at aircraft: Troopers, Trooper, Launcher.
+Why
+  'Thopter and ARocket: likely the balance for the new fire on aircraft.
+  With 10 hit points a few shots of a trooper were enough.
+  Sonic Tank: likely balance; a little weaker.
+  Harvester: certain, a repair. The script of a dying vehicle shows, in
+  one of three cases, three pictures from this number on. 0 to 2 are the
+  first of the list, from MOUSE.SHP: a dying harvester of v1.0 turned
+  into pointers of the mouse. It now has the pictures of the devastator.
+  The MCV still has 0; the map painter of v1.07 keeps the normal picture
+  when the number is 0 (seen by the listing).
+  Saboteur and Sandworm: certain that the slots changed so that the
+  saboteur is seen. The defects note (05C2:035B map_render) has it: the
+  map painter drew ground units from slot 22 up, so saboteurs in 16 to
+  18 were never drawn. v1.07 draws from 20 up (seen by the listing) and
+  gives saboteurs 20 and 21; the worms, which are drawn apart, had to
+  leave that range. That there are 2 of each and not 3: guess, balance;
+  slots 18 and 19 are used by no type now, so there was room for more.
+Numbers of pictures that only moved, the same picture as before
+  icon (panel), all 5 higher: Carryall 84 -> 89, 'Thopter 92 -> 97,
+  Infantry 88 -> 93, Troopers 98 -> 103, Soldier 97 -> 102, Trooper
+  83 -> 88, Saboteur 91 -> 96, Launcher 80 -> 85, Deviator 93 -> 98,
+  Tank 85 -> 90, Siege Tank 79 -> 84, Devastator 82 -> 87, Sonic Tank
+  86 -> 91, Trike 87 -> 92, Raider Trike 94 -> 99, Quad 81 -> 86,
+  Harvester 95 -> 100, MCV 96 -> 101, Sandworm 100 -> 105. The shots and
+  the frigate have none.
+  image on the map, 1 higher in all 27 rows; the numbers of v1.0 are:
+  Carryall 282, 'Thopter 288, Infantry 328, Troopers 340, Soldier 310,
+  Trooper 319, Saboteur 300, Launcher 110, Deviator 110, Tank 110, Siege
+  Tank 120, Devastator 130, Sonic Tank 110, Trike 242, Raider Trike 242,
+  Quad 237, Harvester 247, MCV 252, Death Hand 277, Rocket 257, ARocket
+  257, GRocket 257, MiniRocket 267, Bullet 173, Sonic Blast 159,
+  Sandworm 160, Frigate 297.
+  turret, 1 higher: Launcher 145, Deviator 145, Tank 115, Siege Tank
+  125, Devastator 135, Sonic Tank 140 (v1.0).
+  wreck, 1 higher: Launcher, Deviator, Tank, Siege Tank, Sonic Tank 161;
+  Devastator 164 (v1.0).
+Not changed for any unit: price, build time, sight, what is needed to
+build it, the houses that may have it, the four orders, the build and
+target priorities. Speed, hit points, range and damage are unchanged but
+for the values above.
+
+
+5  game/team.c
+--------------
+team_recruit
+  What: a team of the computer no longer takes a saboteur as a member.
+  Why: likely a repair: a saboteur has a task of his own, and the team
+  would give him other orders.
+
+team_strike
+  What: a "kamikaze" team no longer goes to its place to gather first;
+  it attacks at once, like the others. The old code is still there, put
+  out of use by a constant in front of the test.
+  Why: likely a way round a known mistake. The defects note (1461:03BA
+  team_centroid) has it: when the team came within 10 tiles of its
+  target the place became tile 2, at the top of the map, and the team
+  went there. That line is unchanged in v1.07 but has no effect now.
+
+
+6  Claims
+---------
+The claims of the public list that these four files can test. "old" is
+the line in src/dune2, "new" that in src/dune2-v107.
+
+ 3  A carryall with scripted reinforcements could get stuck at the edge
+    of the map: NOT DECIDED BY MY FILES. What an aircraft does off the
+    map is the same in both versions (unit_move, unit.c old 116 to 130,
+    new 121 to 135), and unit_deliver does not make these carryalls;
+    house.c does. A place to look: vm_drop_check (unitscr.c) of v1.07
+    refuses to set a unit down outside the playable part of the map,
+    which v1.0 did not test (seen by the listing). The script then takes
+    a tile near by.
+13  The saboteur is visible: CONFIRMED, with help of mapview.c. The
+    slots are 16 to 18 in v1.0 (unitdata.c old 186), 20 and 21 in v1.07
+    (new 199). map_render of v1.0 draws ground units from slot 22 on
+    (mapview.c old 63 and 390); v1.07 compares with 20 (seen by the
+    listing). In v1.0 no pass draws a saboteur.
+14  At most 2 saboteurs instead of 3: CONFIRMED. The same two lines;
+    unit_allocate takes only a slot of the range (unitpool.c old 205,
+    new 225). The limit is for all houses together.
+15  'Thopter 25 hit points instead of 10: CONFIRMED. unitdata.c old 87,
+    new 99.
+16  Troopers and launchers can fire at air units: CONFIRMED, and more
+    exactly: the single Trooper too, and what is new is that they choose
+    such a target by themselves. unit_priority, unit.c old 529 (refuses
+    every aircraft), new 565 to 567. Which units may do it is flag 1000h
+    of the table. A computer unit hit by an aircraft could shoot back in
+    v1.0 already (explosn.c old 311 to 318). Carryalls are targets too.
+17  At most 2 sandworms instead of 3: CONFIRMED. unitdata.c old 551 (19
+    to 21), new 572 (16, 17).
+18  A sandworm leaves after 3 units instead of 4: PARTLY RIGHT. 3 is
+    right for v1.07; v1.0 has 5, not 4. unitpool.c old 225, new 246;
+    vm_fire (unitscr.c old 840 to 844) takes one off for each attack and
+    ends the worm when none is left. It counts attacks, also one that
+    swallows nothing, so fewer than 5 units may be lost. And a worm
+    leaves earlier when it is below half strength (unit_damage).
+21  Orders by the first letter of their name: NOT DECIDED BY MY FILES.
+    The table gives each unit the same four orders in both versions, and
+    unit_action_button, which carries out the click, is unchanged. The
+    keys belong to the panel (ui/gui.c) and the texts.
+22  Wormsign for the Atreides too: CONFIRMED by the listing of level.c,
+    not by my files. visibility_add of v1.0 warns only if the unit is
+    not allied (level.c old 430 to 432); worms belong to the Fremen as a
+    rule, who are allied with the Atreides. v1.07 lets a sandworm pass
+    whoever owns it.
+
+
+7  What a player would notice and the list lacks
+------------------------------------------------
+From these files:
+  - Computer houses no longer keep a carryall from each delivery.
+  - A lost harvester is replaced though another one is still in work in
+    the heavy factory.
+  - Kamikaze teams of the computer attack at once and do not wander off
+    to the top edge of the map.
+  - A saboteur no longer blows up a wall of his own side on his way.
+  - A damaged harvester smokes, and a dying one no longer turns into
+    pointers of the mouse.
+  - The outpost's count of friends and enemies is right, but for a unit.
+  - The sonic tank is weaker: range 8 for 9, damage 60 for 65.
+  - The rockets of rocket turrets fly slower, 160 for 200.
+  - Worms hunt a harvester at work less, and near prey more.
+  - Turrets forget a unit that is dead or gone.
+  - The loss of an enemy unit is announced once.
+  - A full harvester is not called "harvesting" in the message line.
+
+
+########################################################################
+PART E
+########################################################################
+WHAT v1.07 CHANGED: UNIT SCRIPTS (package E)
+============================================
+Files: game/refer.c, game/scriptfn.c, game/unitscr.c, game/math.c. All
+four are proven for v1.07 byte for byte. What is said here was read in
+the sources and in the listings of the scripts; nothing was run in a
+game. Where a small model was calculated, that is said.
+
+Script addresses are word numbers in UNIT.EMC or BUILD.EMC of DUNE.PAK.
+A script round is 5 ticks, 60 ticks are a second at normal speed.
+Reasons are marked certain, likely or guess.
+
+
+1  Routines
+-----------
+
+refer.c  reference_edge_distance (new)
+scriptfn.c  vm_edge_distance
+  The distance from a unit to a target; for a building it is taken to
+  the tile of the building that faces the unit. In v1.0 this was a part
+  of vm_edge_distance, called only by the scripts. v1.07 made it a
+  routine of its own, because vm_fire now uses it too.
+  A new fault came in with the move: the size of the building is looked
+  up with the type number of the UNIT. A tank (type 9) treats every
+  building as a windtrap (building 9, 2 by 2), infantry (2) as a palace
+  (3 by 3), a quad (15) as a turret (1 by 1). The tile can be wrong by
+  one or two. Model: a 2 by 2 building taken as 3 by 3 is measured up to
+  1.5 tiles too near or too far. v1.0 has this right.
+  Why the move: certain (see vm_fire). The fault: certain that it is
+  one, as the first line of the routine has the building at hand.
+  A second leftover does nothing: the last step takes the position from
+  script_object and not from the argument; both callers pass that very
+  object.
+
+refer.c  reference_valid, and the whole file
+  Nothing in the behaviour. The file was compiled by way of the
+  assembler, which shows in one NOP behind two calls. No reason found;
+  an asm statement tried and taken out again would do it (guess).
+
+unitscr.c  vm_fire: the distance
+  v1.0 measured to the centre of a building and took off a tile and a
+  half. The script measured to the nearest tile (vm_edge_distance) to
+  decide whether to stop. Now both use one measure.
+  What a player sees:
+  * In v1.0 a unit could fire at a turret or wall from up to 1.5 tiles
+    beyond its range, at a 2 by 2 building from about a tile. No more.
+  * In v1.0 a unit could stand still at a building and never fire: the
+    script was satisfied with the distance, vm_fire was not. By the
+    model this happens at buildings of 3 by 2 tiles (heavy factory,
+    hi-tech, refinery, repair bay) in a zone up to 3/4 tile deep, and at
+    no others, because v1.0 has the centre of those buildings a tile too
+    far to the right (known defect DS:2B0E; still so in v1.07).
+  Reason: likely, to stop units that aim and do not fire. It repairs the
+  consequence of that known defect, not the defect.
+
+unitscr.c  vm_fire: aircraft
+  A target that flies is hit without aiming; in v1.0 the weapon had to
+  point at it to within 8/256 of a turn. Together with two new flags in
+  the unit table and unit_priority (unit.c, package D) this lets
+  troopers and launchers shoot at aircraft.
+  Reason: certain; without it the fast ornithopter is hardly ever in
+  the line of fire.
+
+unitscr.c  vm_fire: the computer's bonus is gone
+  In v1.0 every shot of a unit that is not the player's did an eighth
+  more damage, and the next one came an eighth sooner; together about
+  29 percent more fire. Both lines are gone.
+  Reason: likely balance. v1.07 also makes the computer build and repair
+  slower in early campaigns (struscr.c, package C).
+
+unitscr.c  vm_fire: the sandworm
+  After an attack the worm rested 120 script rounds, 10 seconds; now 12,
+  one second. How often it attacks before it leaves is in unitpool.c:
+  see claim 18.
+  Reason: guess. 120 is what one writes who thinks of ticks, as the
+  script function script_delay takes them.
+
+unitscr.c  vm_path: the sandworm
+  When the worm finds no way to its target it waits 720 rounds, one
+  minute. In v1.0 it searched again after 10 ticks.
+  Reason: likely speed. A search without result is the most expensive
+  one, and prey on rock is a common case.
+
+unitscr.c  vm_unload
+  A frigate above a starport that does not expect it lets go of it. In
+  v1.0 it kept the starport as its target and as its partner.
+  Reason: likely. The new frigate script (part 2) calls this in a loop
+  and needs the target cleared to look for another starport.
+
+unitscr.c  vm_pickup
+  a) A carryall that lifts a damaged unit takes it to the nearest free
+     repair bay; v1.0 took the first one in the list. Reason: certain.
+     For a harvester the same search was written, but the "break" of
+     v1.0 was left in, so that it still goes to the first free refinery:
+     a fault of v1.07 (certain).
+  b) The unit is taken off the map with unit_store. v1.0 only set the
+     flag "off the map", so that attackers went on aiming at it and it
+     stayed in its team. Reason: likely.
+  c) Not changed: when a harvester of the computer finds no spice the
+     carryall is sent to tile 0 (known defect 1508:0B9D). The new test
+     in vm_drop_check takes away its effect.
+
+unitscr.c  vm_drop_check
+  A tile outside the part of the map in use is refused as a place to set
+  a unit down. v1.0 accepted it, while vm_unload has always refused it.
+  See claim 3. Reason: certain.
+  Not changed: the answer for a building of another house still looks
+  reversed (known defect 1508:26E2). No script asks for one.
+
+unitscr.c  vm_route_building
+  A unit that drives to a building by itself (repair bay, refinery) goes
+  to the nearest free one, in v1.0 to the first in the list. Reason:
+  certain. Oddity in both searches: a building at distance 0 counts as
+  "none found yet".
+
+unitscr.c  vm_retire
+  A lost unit counts as the player's loss if he OWNS it. v1.0 asked for
+  which side it fought. So a player's unit that a deviator has turned is
+  now his loss, in v1.0 it gave him points; and a Fremen unit lost by an
+  Atreides player's allies does not cost him points any more.
+  Reason: likely.
+
+unitscr.c  vm_destroyed
+  The message "Atreides Trike destroyed." puts the type before the house
+  in French. Not to be seen in the English game. Reason: certain.
+  Language 1 is FRENCH: the table of file extensions reads ENG FRE GER
+  ITA SPA, and game_run sets 1 for the argument "FRE" and 2 for "GER".
+
+math.c  Desired_Facing256
+  For a way of more than about 31 tiles both parts are halved before the
+  heading is worked out. Model, 264262 random ways: 476 differ, by one
+  unit of 256. A player cannot see it. Reason: guess, fear of an
+  overflow; the calculation of v1.0 has none.
+
+
+2  The scripts
+--------------
+UNIT.EMC grew from 2540 to 2700 words, BUILD.EMC from 469 to 502,
+TEAM.EMC shrank from 165 to 153. The script compiler was changed too: it
+now writes 10*256 as one number 2560. That alone explains TEAM.EMC
+except for one real change, and many places of the others.
+
+Calls of functions in UNIT.EMC that changed in number:
+  vm_query 137->147       vm_reorder 11->13     vm_destination 23->28
+  vm_aim 18->20           vm_retire 18->20      vm_find_spice 2->4
+  vm_speed 18->20         vm_link_type 3->5     vm_unload 4->5
+  and one more each of vm_face, vm_explode, vm_random_range, vm_stop,
+  vm_sound, vm_target_kind, vm_reciprocal, vm_random_delay
+In BUILD.EMC:
+  script_delay 18->28     build_set 11->8       build_get 8->7
+  vm_structure_linked 6->4                      vm_structure_direction
+  vm_structure_unit_clear 1->2                  2->0
+
+Changes in UNIT.EMC:
+  Hunting (v1.07 0143-0148). When the attack target and the movement
+    target differ, the movement target is set to the attack target. In
+    v1.0 a hunting unit could drive to its old target.
+  Arrival of a move order (02B1-02E0). A harvester of the computer that
+    has arrived drops its targets and goes harvesting. In v1.0 it took
+    its default order, as the player's units do.
+  Harvester without spice near by (0321-0345). That of the computer
+    looks 20, then 40, then 60 tiles away; in v1.0 20 only.
+  Frigate (entry 26, 0958-09E3) is rewritten after the carryall:
+    - It can die: the script has a branch for the order "die" with an
+      explosion. In v1.0 it had none, and went on flying.
+    - If its starport is gone it looks for another; if there is none it
+      sets its units down one by one where it is. In v1.0 it tried once,
+      then flew off.
+  Saboteur (entry 6, 07FD-080C) dies like infantry, with a cry. In v1.0
+    it went through the death of vehicles, without a cry.
+  Carryall and others that climb in a curve (045B): each step of the
+    turn takes 25 ticks, in v1.0 15.
+Changes in BUILD.EMC:
+  Both turrets (0184-01D6) keep the target in script variable 2, where
+    unit_untarget (unit.c) can clear it. vm_structure_rotate_turret
+    takes the target instead of a heading; they ask again before they
+    fire. The search ranges are 5 and 8 tiles in both versions.
+  Buildings whose script ended in v1.0 now wait in a loop for ever.
+  Starport (00F6-0121): state 1 is not used any more, a carryall that
+    waits for nothing is let go, and it looks every 120 ticks, not 60.
+Change in TEAM.EMC:
+  The pause between two passes is 600 ticks in all four teams that have
+    one; in v1.0 450 for two of them and 900 for the other two.
+
+
+3  Claims
+---------
+ 3  Carryall with reinforcements stuck at the edge: CONFIRMED.
+    All reinforcements in the scenarios have the place Enemybase or
+    Homebase (342 and 225 entries, the same in both versions).
+    Calculated_Cell (map.c) takes a tile up to 7.5 tiles from a building
+    of that house, and tests only for the player that it lies in the
+    part of the map in use. So the carryall of a computer house can be
+    sent outside it.
+    v1.0: vm_drop_check says yes to that tile, the script flies there
+    and calls vm_unload, which has "if (In_Radar(tile) && ...": refused.
+    The script slows down to 40 and tries again for ever.
+    v1.07: vm_drop_check begins with
+      if (!In_Radar(index)) return 1;
+    and the script (04C7-04D5, 04DC-04EB, the same in both versions)
+    takes a random tile within 5 tiles, until one is good.
+14  At most 2 saboteurs instead of 3: CONFIRMED, not by the scripts but
+    by the places in the unit pool (unitdata.c, package D): 16 to 18 in
+    v1.0, 20 and 21 in v1.07.
+16  Troopers and launchers can fire at air units: CONFIRMED.
+    v1.0 unit_priority (unit.c) gives 0 for every aircraft, so no unit
+    ever chose one. v1.07 allows it to types with flag 1000h: both
+    trooper types and the launcher, and no other. vm_fire then needs no
+    aim: "if (victim->movement == MOVEMENT_AIR) error = 0". Not said in
+    the list: a computer unit does not aim at an aircraft of the player
+    over ground that he has not uncovered.
+17  At most 2 sandworms instead of 3: CONFIRMED, by the places in the
+    unit pool: 19 to 21 in v1.0, 16 and 17 in v1.07.
+18  Sandworm leaves after 3 units instead of 4: PARTLY RIGHT.
+    Both versions: each attack does "U->load--", and at "U->load < 1"
+    the worm gets the order to die. The start is in unit_allocate
+    (unitpool.c): 5 in v1.0, 3 in v1.07. So 3 is right for v1.07, but
+    v1.0 allows 5, not 4. In both a worm also leaves when it has lost
+    half its hit points (unit_damage), which may be what was seen.
+19  Turrets no longer ignore Fremen and sandworms: NOT decided by the
+    scripts. They search with the same function and the same ranges, and
+    vm_structure_find_target gives the same answer in both (two tests
+    changed places). What is left is the note which house has seen a
+    unit (Unit.seen; level.c and map.c, package H).
+21  Orders by the first letter: NOT decided by the scripts, which know
+    no keys. widgdata.c and the texts decide.
+
+
+4  What a player would notice and the list lacks
+------------------------------------------------
+From these files and the scripts:
+  * Computer units lost their bonus: an eighth more damage, an eighth
+    less time between shots.
+  * Units do not fire at buildings from beyond their range any more, and
+    do not stand idle before refineries and factories.
+  * But the range to a building now depends on the type of the unit,
+    by a mistake.
+  * Damaged units go to the nearest repair bay.
+  * The sandworm strikes again after 1 second, not 10; without a way to
+    its prey it rests for a minute.
+  * Computer harvesters look for spice up to 60 tiles away and go back
+    to work by themselves.
+  * A frigate can be shot down for good, and finds another starport or
+    sets its load down when its own is lost.
+  * A player's unit turned by a deviator counts as his loss.
+  * Saboteurs die with a cry.
+Seen in the data on the way (unitdata.c, package D has the proof):
+  * Sonic tank: range 8 instead of 9, damage 60 instead of 65.
+  * Frigate: 100 hit points instead of 500.
+  * The rocket of the rocket turret (UNIT_AROCKET) flies at 160 instead
+    of 200.
+
+
+########################################################################
+PART F
+########################################################################
+CHANGES IN v1.07, PACKAGE F: SCREENS AND DIALOGS
+================================================
+Files ui/gui.c, ui/options.c, ui/mentscrn.c, ui/menthelp.c,
+ui/widggame.c, game/uimode.c, ui/stratmap.c. All seven are proven: the
+source gives every byte v1.07 has for them. What is said about the
+picture and text files was read from the PAK files of both versions.
+Nothing was run in the game; effects are concluded from the code.
+
+Line numbers: v1.0 = src/dune2, v1.07 = src/dune2-v107.
+
+1  What a player can notice
+---------------------------
+
+uimode.c, help_run (the MENTAT button)
+  What    The game clock stands while the mentat's help is open. In
+          v1.0 it ran on although the game itself did not, so after a
+          long read every timer of the game was overdue at once, and
+          the reading counted in the playing time of the result screen.
+          The options menu stopped the clock in v1.0 already.
+  Also    The mouse pointer becomes the plain arrow first. In v1.0 it
+          kept the shape it had when help was opened with F1 while it
+          was over the map or at its edge: the cross hair of an order
+          that waits for a target, or a scroll arrow.
+  Reason  Repair of two faults; likely. menu_run (options.c) does both
+          things the same way in v1.0. Not in the list of known
+          defects.
+
+gui.c, panel_state, with palette_animate (gameloop.c, package I)
+  What    The word "Repair" blinks only while the selected building has
+          half of its hit points or less. In v1.0 it always blinked,
+          white and red in turn.
+  Side    "Place it" on the build button uses the same colour (239).
+  effect  In v1.0 it always blinked. In v1.07 it blinks only while the
+          construction yard itself is at half strength or less, else it
+          is plain white.
+  Reason  Blinking as a warning of heavy damage; likely. The loss of the
+          blink on "Place it" looks like an oversight; guess.
+
+gui.c, panel_draw, silo and refinery
+  What    "Spice holds" never shows more than the building can hold. The
+          figure is the share credits / storage of the house, times the
+          size of the building; v1.07 limits the share to 1. In v1.0 a
+          house with more credits than storage showed a silo with more
+          in it than "max" below it.
+  Reason  Repair of a wrong display; certain from the code. Not in the
+          list of known defects.
+
+options.c, menu_edit_name, menu_refresh, menu_names
+  What    The description of a saved game has at most 50 characters, 60
+          in v1.0. Longer ones in old files are cut when listed.
+  Reason  Guess: so that a line fits into the wider font or the window.
+          The name window became wider at the same time.
+
+options.c, menu_main, menu_options, menu_name
+  What    The buttons of the main menu are 208 pixels wide in place of
+          176; "Continue", "Quit" and "Previous" are wider too; the
+          values of the settings stand 8 pixels further right; "Cancel"
+          under the name 32 further right. The windows are wider
+          (globals.c).
+  Reason  Room for the longer German and French words; likely.
+
+options.c, menu_build
+  What    "There are no saved games to load." comes from the text file
+          (string 337), not from the program. Same words in English.
+  Reason  Translation; certain.
+
+2  Only for French and German
+-----------------------------
+game_config+8 selects the language: 0 English, 1 FRENCH, 2 GERMAN.
+Shown by language_extensions (ENG, FRE, GER, ITA, SPA), by the command
+line words FRE (1) and GER (2) in game_run, and by the picture
+MAPMACH.CPS. English players see no difference from this section.
+
+stratmap.c, region_map_show
+  What    The title "Select your next conquest" of the campaign map is
+          replaced by the French or the German one. MAPMACH.CPS holds
+          both where the map is drawn later (y 96 French, y 120
+          German).
+stratmap.c, region_changes, region_languages (new)
+  What    The captions of the conquests are read from ENGTXTn, FRETXTn
+          or GERTXTn in REGIONx.INI, not TXTn. The program of one
+          version therefore shows no captions with the REGIONx.INI of
+          the other.
+gui.c, screen_redraw
+  What    Draws the word "Credits" at the top from BTTN.ENG, .FRE or
+          .GER over the screen picture. In English the picture has the
+          same word there.
+mentscrn.c, mentat_manual_questions; menthelp.c, help_read
+  What    Letters with accents in the texts are turned back into
+          characters after unpacking (text_unescape).
+gui.c, dialog_wrap; mentscrn.c, mentat_split
+  What    The search for the end of a line looks for the blank, the end
+          of the text and the line break themselves. v1.0 took every
+          character "below blank"; letters with accents are negative
+          numbers for the compiler and would have ended a line and been
+          overwritten.
+  Note    In mentat_split a line break in the text now also ends the
+          group of lines on show. TEXTA, TEXTH and TEXTO.ENG have one
+          text each with a line break.
+          The fault known in v1.0 is still there: a word wider than a
+          line makes dialog_wrap run without end
+          (original-defects-notes.txt, 0EB1:01BF).
+  Reason  Translation; certain for all of this section.
+
+3  Changes that do nothing by themselves
+----------------------------------------
+gui.c (credit_draw, panel_draw), widggame.c (ui_build_draw), options.c
+(menu_build)
+  What    Picture numbers 5 higher for the same pictures, because five
+          button pictures (MENTAT, OPTIONS, each also pressed, and
+          "Credits") were put in at number 7. Certain.
+gui.c, dialog_show
+  What    window_print gets place and colours of the window as well. It
+          has no use for them: it reads further values only for a % in
+          the text. A leftover of an attempt with another routine;
+          guess.
+gui.c, panel_draw
+  What    One number (current order, spice, power needed) is a variable
+          of its own and lies in a register, where v1.0 had the kind of
+          panel. It accounts for nearly all of the 171 differing
+          instructions. No effect.
+mentscrn.c, three calls of wsa_open
+  What    The new last argument, 0: no palette wanted. No effect.
+
+4  The questions about the printed manual
+-----------------------------------------
+Routines: scenario_end_check (level.c), mentat_manual_questions and
+mentat_key (mentscrn.c); the texts are in PROTECT.<language>.
+"v1.0" is Westwood's program; the copy that is passed around has one byte
+changed by somebody (building.md) and accepts every answer.
+
+The same in both versions
+  When      After a won mission, when the campaign goes to stage 1
+            (after the first mission) and to stage 7. Not after a loss,
+            and not at the start of the program.
+  How many  Up to three questions, one after the other, until one is
+            answered. One right answer is enough.
+  Choice    At random among the first N of the file, N is its first
+            text. The same question can come twice.
+  Compare   Everything but letters and digits is taken out of the
+            answer and of the solution, letters become capitals, then
+            both must be equal (strcmp). "1469 kg", "1469KG" and
+            "1,469 kg" are the same; "medium armor" for "medium" is
+            wrong. At most 80 characters can be typed.
+  Wrong     The mentat of the house says so and the next question
+            comes. After the third wrong answer the routine returns 0;
+            the caller restores the machine and ends the program
+            (game_cleanup, exit(0)) without a message. The game just
+            won is not saved by this.
+  Right     The mentat approves and the next mission begins.
+
+Different in v1.07
+  N is 100 in place of 25 (PROTECT.ENG, text 0). This is the only
+  difference in the file; the 135 questions, pictures and answers are
+  the same. v1.0 asks questions 0 to 24 only: the kind of 17 structures
+  and the armor of 8. v1.07 adds the armor of the other structures,
+  weights, range and capacity, and kind, armament, speed and part of
+  the armor of the units. Questions 100 to 134 (crew, house, rest of
+  the armor, the Death Hand) are asked by neither.
+  In the code only text_unescape was added, for French and German
+  answers. The game does not ask more often and is not stricter.
+  Reason: more questions make a short list of answers useless; guess.
+  Westwood kept the protection in v1.07: the comparison is there, and
+  the official patch accepts only the program with it.
+
+5  Claims
+---------
+ 4  "Fixed: small graphical fault on the Atreides mentat screen."
+    CONFIRMED, but it is in the files, not in the code; the places of
+    the parts (mentat_positions) are the same.
+    MENTATA.CPS: exactly 2 of 64000 pixels differ, (128,134) and
+    (128,135): black in v1.0, now colours 129 and 133. MENSHPA.SHP: the
+    same two pixels and (129,136) in the foreground picture (shape 10),
+    and one stray pixel at the upper left corner of each of the five
+    pictures of the eyes (shapes 0 to 4), now empty. On the screen that
+    is (40,80), and (40,81) for shape 0.
+    Not in the list: the two pictures of the Ordos mentat with lowered
+    and shut eyes are drawn anew (MENSHPO.SHP, shapes 3 and 4, 57 and
+    83 pixels). Harkonnen and the third mentat are unchanged.
+
+20  "The Repair button flashes red only below 50% hit points; in v1.0
+    always." CONFIRMED, with one correction: at exactly half it still
+    flashes.
+    v1.0   ui_text_button_draw, widggame.c line 552, colour 0EFh (239)
+           for the text "Repair"; palette_animate, gameloop.c lines 233
+           to 239, exchanges colour 239 every 60 ticks between 15
+           (white) and 6 (red) without a condition.
+    v1.07  panel_state, gui.c lines 978 to 982, sets selection_healthy
+           to 0 when half of the full hit points >= hit points;
+           palette_animate (044B:0574 in the EXE) takes colour 6 only
+           when it is 0.
+    Not in the list: the same colour serves "Place it", see section 1.
+
+21  "Most orders can be given with the first letter of their name; A no
+    longer means Harvest, G means Guard, H no longer Retreat."
+    CONFIRMED. It is all of the orders, and the reason is another than
+    a new routine.
+    Both   panel_draw gives each order button the first letter of its
+           text as key (gui.c, v1.0 line 770, v1.07 line 780).
+           ui_list_dispatch (widget.c, lines 242 to 254) lets the first
+           button from the top have the key that matches its first
+           letter or its second key.
+    v1.0   widgdata.c, lines 52 to 58: the four buttons have the fixed
+           second keys A, G, H, R from top to bottom, whatever stands
+           on them. For a tank (Attack, Move, Retreat, Guard) G is
+           therefore Move, H is Retreat, and R is Retreat; no key gives
+           Guard. For the harvester (Harvest, Move, Return, Stop) A is
+           Harvest and G is Move.
+    v1.07  widgdata.c, lines 53 to 59: no second keys. First letters
+           alone count, and they differ for all orders of every unit.
+    The keys were right for an older set Attack, Guard, H..., R...;
+    guess.
+
+6  What a player would notice and the list lacks (package F)
+------------------------------------------------------------
+  * The game clock stands while the mentat's help is open.
+  * "Place it" no longer blinks, unless the yard is badly damaged.
+  * A silo never shows more spice than it holds.
+  * The manual questions come from 100, not 25; those of v1.0 were
+    about structures only.
+  * French and German, with their own titles and buttons.
+  * Descriptions of saved games: 50 characters, not 60.
+  * Wider buttons and windows in the options menu.
+  * The plain mouse pointer in the mentat's help (F1).
+  * New eyelids of the Ordos mentat.
+  * Texts (DUNE, TEXTA/H/O.ENG): the first briefing asks for "two by
+    two" slabs, not "four by four"; "Harkonnen", not "Harkonnens", in
+    three speeches of the cut scenes; a missing "our" and the word
+    "Greetings." in two Harkonnen texts. The rank "Scourge of Dune"
+    is gone: the ranks above are Warlord, Chief Warlord, Ruler of
+    Arrakis and Emperor.
+
+
+########################################################################
+PART G
+########################################################################
+CHANGES OF PACKAGE G: start of the program, INI reader, credits
+================================================================
+Files: game/ini.c, scenes/credits.c, game/main.c,
+engine/files/file.c. All four are proven byte for byte.
+"certain", "likely" and "guess" are about the REASON; what the code does
+is read from code that is proven.
+
+game/ini.c, ini_get (reads every value of the scenario and region files)
+  Written anew. v1.0 copied the text line by line into a buffer, with
+  ini_line, cut comments off and compared each name. v1.07 looks for the
+  "[" of the section, for the first letter of the key and for the "=" in
+  the text itself, and copies only the value. ini_line is gone. The
+  local buffers shrank from 116h to 46h bytes of stack.
+  What this does to the game:
+  * ";" no longer starts a comment. A line that was switched off with
+    ";" is live again, with a key such as ";1". This hits files of the
+    game itself:
+    - SCENA002, SCENA003, SCENA004 and SCENH004 have ten
+      reinforcements each, all behind ";". v1.0 finds none. v1.07 hands
+      all ten to scenario_load, whose code for reinforcements did not
+      change. It takes the number of the entry from the key; ";1" gives
+      0, so all ten go to entry 0. By reading: ten units are made, only
+      the last one (SCENH004: a Harkonnen quad, time 11) can arrive,
+      the other nine keep their places in the unit pool unseen.
+    - SCENH008 has three sandworms in v1.0. In the file of v1.07 one is
+      gone and the other two stand behind ";", so the mission was to
+      have none. Both are read as units all the same.
+    Tested: the object of v1.07 and that of v1.0, each linked with a
+    small program in DOSBox, list the keys of SCENH004, SCENA002 and
+    SCENH008 of the v1.07 game. v1.0's gives none of them, v1.07's
+    gives every one with its value. Not seen in the running game.
+  * An empty value ("Key=") leaves the default; v1.0 gave an empty text.
+  * A line may be longer than 119 characters; v1.0 cut it there and took
+    the rest for another line.
+  * A last line without a line end is not read. No key of the game's
+    files is lost by this.
+  Compared with a model of both routines over all 69 INI files of each
+  game: 10705 keys (v1.0's files) and 10703 (v1.07's); the only
+  differences are the switched off lines above.
+  Reason, likely: speed. scenario_load calls it once for every unit,
+  building and tile, and v1.0 copied and trimmed every line from the
+  start of the file each time. Supported by the form of the new code
+  only; no time was measured. That comments came to life was surely not
+  meant (guess).
+  Known defects: "a section name is copied into name[30] without a
+  bound" is still there with 50 bytes.
+
+game/ini.c, ini_trim (cuts blanks at both ends)
+  A null pointer is passed over, and an empty text is left alone.
+  Reason, certain as to the effect: it repairs the defect listed for
+  32FC:07EF, where an empty text made it read, and perhaps clear, the
+  byte in front of the text. Whether Westwood had seen a failure is not
+  known.
+
+game/main.c, main: order and size of the memory test
+  v1.0 tested first for 542000 bytes and then read DUNE.CFG, so the
+  memory of the sound drivers was not in the test. v1.07 reads DUNE.CFG
+  first and adds the drivers: 16000 bytes for a voice driver (v1.0
+  6000), 2000 more for number 4, ALGDIG.ADV; 23000 for music driver 1,
+  ALFX (v1.0 24000); 30000 for any other (the same).
+  What a player sees: with too little memory for the drivers the message
+  now says how many bytes are missing. v1.0 passed its own test and was
+  stopped, if at all, by the plain message of startup_initialize. And
+  without DUNE.CFG "The setup program must be run first" now comes
+  before any word about memory.
+  Reason, likely: complaints about too little memory; the new figures
+  look measured. The order of the statements supports it.
+  A defect that stays, and is met more often: the sum is a signed word.
+  A voice driver together with any music driver gives 39000 to 48000,
+  which counts as 65536 less, so just then the test asks for too little
+  (515464 to 524464 bytes in place of 581000 to 590000). In v1.0 only
+  voice with a music driver other than 1 (36000) went over 32767.
+
+game/main.c, main: sizes of two buffers
+  Slot 9, the map and the pools: 40818 -> 41028 bytes.
+  Reason, certain: 210 bytes are exactly two structures of 88 bytes and
+  two stamps of 17, by which these pools grew (strupool.c, STAMP_POOL).
+  Slot 7, the pictures of the game screen: 63390 -> 64781 bytes.
+  Reason, likely: BTTN.ENG, .GER or .FRE, the buttons with words, is now
+  loaded there with the other shapes. In v1.0 the slot is the sum of its
+  five files (62390) and 1000. In the English v1.07 the six files need
+  60437, as others became smaller; the German and French files were not
+  at hand.
+
+engine/files/file.c, file_initialize
+  "Taking advantage of extended memory. Please wait..." is printed in
+  the language of DUNE.CFG: 0 or unknown English, 1 French, 2 German.
+  Reason, certain: the translated versions. The old text in messages.c
+  is still in the program, without a reader.
+
+scenes/credits.c, credits_play
+  The text of the credits, 1313 bytes, is no longer in the program, and
+  the credits no longer write it to the file CREDITS.ENG before showing
+  it. They read CREDITS.ENG, .GER or .FRE from the archive.
+  Nothing changes on the screen: CREDITS.ENG of v1.07 has the text of
+  v1.0's program, byte for byte, with "Cooporation" still in it. The
+  CREDITS.ENG in v1.0's ENGLISH.PAK is a leftover, a list of #define
+  lines (THE_END, PRODUCER ...) that the game never showed, because it
+  wrote its own file over it.
+  Reason, likely: translation, since a text in the program is the same
+  in all languages. The catalogue has CREDITS.GER and CREDITS.FRE.
+  It also ends a defect: the program wrote a file into the game folder
+  at the end of each campaign, and by that released the memory of the
+  whole archive ENGLISH.PAK while other files still pointed to it
+  (defect listed for 1D19:0204 file_open). Whether that was a reason is
+  a guess.
+
+scenes/credits.c, credits_mark, credits_load, credits_release
+  credits_mark, an empty routine, and its three calls are gone.
+  Does nothing in either version. Reason, guess: rest of a memory test
+  that was taken out.
+
+include/file.h
+  Byte 8 of DUNE.CFG, without a reader in v1.0, is the language:
+  0 English, 1 French, 2 German. Certain: game_run copies it to
+  language, the index of language_extensions, which is "ENG", "FRE",
+  "GER", "ITA", "SPA" at DS:2C3C, and file_initialize has the French
+  text at 1 and the German one at 2.
+
+
+########################################################################
+PART H
+########################################################################
+CHANGES IN v1.07, PACKAGE H: map, mapview, explosn, level, house (.c)
+=====================================================================
+Addresses in brackets are those of v1.0. "Certain" means that the change
+does what is said and repairs a fault that can be read in v1.0; the aim
+of the authors is still our reading. Nothing was tried in a running
+game. A tick is 1/60 s at normal speed.
+
+game/house.c
+------------
+house_update_all [1147:000D], stock of the starport
+  What    The stock grows by one unit of a random type every 1800 ticks
+          (30 s) and not above 10 of a type. v1.0 adds one in every pass
+          of the game loop, without a limit.
+  Reason  Certain: repairs a known defect. v1.0 has 60 * 600, which does
+          not fit 16 bits and gives -29536, so the work was always due.
+          v1.07 has the constant 708h = 60 * 30 in the first assignment
+          and the second one is gone. It is a repair with another value
+          (30 s, not the ten minutes that 60 * 600 meant).
+  Seen    v1.0: shortage at the starport hardly lasts, a sold out type
+          is back after about 27 passes of the loop. v1.07: one draw in
+          30 s among 27 types, so a given type gains one in 13 minutes
+          on average. The numbers of the scenario now matter.
+house_update_all, delivery by frigate
+  What 1  The frigate flies to the starport where the player ordered
+          (starport_index, new, set in structure_request). v1.0 takes
+          the first starport in the list that has nothing linked to it.
+          That rule remains when starport_index is no starport of the
+          house.
+  Reason  Likely: with two starports the goods came to the wrong one.
+  What 2  When no frigate was sent, for whatever reason, it is tried
+          again 180 ticks later. v1.0 did so only when the frigate could
+          not be made. With no starport, or a unit still linked to each,
+          the count stayed at 0 until the player ordered again.
+  Reason  Certain: repairs a known defect ("Frigate arrival in T-0").
+          The count is a signed number now (house.h): it is lowered
+          first and then held at 0 or above.
+  Doubt   The new code does not test whether the record of the starport
+          is still in use. If that starport was destroyed and its slot
+          not used again, the frigate is sent there all the same.
+          Reading only.
+
+game/mapview.c
+--------------
+map_render [05C2:035B], saboteurs
+  What    The pass over the ground units begins at slot 20, not 22. With
+          it the slots of the saboteurs moved from 16..18 to 20..21
+          (type table, package D). In v1.0 no pass drew a saboteur: it
+          could not be seen by anyone, its owner included.
+  Reason  Likely a repair: two changes in two files work together for
+          it. Whether v1.0 meant it to be invisible is not known.
+map_render, dust of the harvester
+  What    Dust only with the order to harvest. v1.0 asked whether the
+          picture counter of the harvester runs. In v1.07 that also
+          runs for a damaged one, for it smokes now.
+  Reason  Likely, it goes with the smoke: without the test a damaged
+          harvester would raise dust when it only drives across spice.
+map_render, firing pictures
+  What    A unit type without firing pictures keeps its normal picture
+          when its script asks for a firing one. v1.0 took one of the
+          first sprites, the mouse pointers.
+  Reason  Likely. That the case occurs in v1.0 was not shown.
+map_render_update [05C2:000E] and map_render, line of text on the map
+  What    The strip that is painted again below the line begins in the
+          first column (14 tiles, not 13 from the second one).
+  Reason  Likely: the ends of a long line stayed in the first column,
+          perhaps seen with the longer French and German texts (guess).
+map_render, minimap_tile_draw [05C2:1605], image_for_house [05C2:189D]
+  Picture numbers only (+1, +5; the table has 355 entries, not 354).
+  Nothing else changes. The limit of image_for_house is still one too
+  high: 355 passes, the entries are 0..354. minimap_tile_draw still lets
+  tile 4096 pass.
+
+game/map.c
+----------
+Sight_From [32CC:07F4]
+  What    Uncovers nothing when the place lies outside the part of the
+          map that the scenario uses.
+  Reason  Certain as to the effect, see claim 6 below: units that wait
+          off the map uncovered a corner when the mission began.
+Search_For_Spice [32CC:08D7]
+  What    Looks only at tiles inside the used part of the map. v1.0 went
+          through the whole square: near the left or right edge that is
+          the other side of the map, near the upper or lower edge memory
+          outside the map. Spice on the other side counted as "found",
+          and then the tile of the harvester itself was given as the
+          place with spice.
+  Reason  Likely, harvesters at the edge of the map. The same wrong
+          answer for spice in the corners of the square (a known defect
+          of v1.0) is still possible: that part did not change.
+In_Radar [32CC:0E6E]
+  What    A tile number below 0 or above 3FFFh is never "on the map". In
+          v1.0 only its low 12 bits counted.
+  Reason  Likely, a guard for the callers.
+Map_Cell [32CC:1143]
+  What    A structure that an Atreides player uncovers is also known to
+          the Fremen. v1.0 did this for units only.
+  Reason  Likely: a unit chooses only structures as targets that its own
+          house has seen (structure_priority). In v1.0 nothing sets that
+          mark for the Fremen on a building of another house, so the
+          Fremen called by the palace passed them by.
+Destroy_Wall, new [327E:1CDA in v1.07]
+  What    The lines that take away a wall, moved out of explosion_start.
+          Nothing changes by the move. The only call found is that one.
+  Reason  Guess: tidying, or a use that was planned.
+Facing_To_8 [32CC:16A8]
+  A mask of 7 for 0Fh. Does nothing: the table has 0..7 there.
+Toggle_Radar [32CC:0C5D]
+  The new last argument of wsa_open, 0. Does nothing.
+
+game/explosn.c
+--------------
+explosion_start [04F2:0007]
+  What    A frigate takes no damage from explosions.
+  Reason  Likely: a lost frigate was a lost, paid delivery.
+          The removal of a wall is now a call of Destroy_Wall.
+The explosion tables: every picture number is 1 higher. No change of
+order, time or sound.
+
+game/level.c
+------------
+visibility_add [11D0:08F5]
+  What 1  The player is warned of a sandworm ("wormsign", with the hint)
+          whoever owns it. v1.0 warned only of units of houses that are
+          not allied. The Fremen are allied with Atreides.
+  Reason  Likely, see claim 22.
+  What 2  What Atreides sees the Fremen see too: except sandworms now.
+  Reason  Guess: so that the Fremen do not get to know the worms.
+  What 3  With an Atreides player a unit of the Fremen counts as seen by
+          every house from the start, like his own units. So units of
+          the enemy can choose Fremen as targets at once.
+  Reason  Likely.
+  What 4  A unit known to one of the pair Atreides and Fremen is not
+          counted or announced again for the other.
+  Reason  Likely: it could be counted twice.
+visibility_clear [11D0:0BC4]
+  What    Takes a unit out of the count of allies or of enemies by the
+          same rule by which it was counted. v1.0 took every unit of
+          another house for an enemy here.
+  Reason  Certain: repairs a known defect. To be seen in the lines
+          "Radar scan: friend, enemy" of the outpost, the only reader of
+          these counts. They can still be wrong, because units are
+          marked as seen by houses that did not count them.
+palace_activate [11D0:050E]
+  What 1  With no free tile next to the palace for the saboteur the
+          answer is "no" and the weapon is ready again after the next
+          count of 60 ticks. v1.0 said "yes", with the count left at 0.
+  Reason  Certain as a repair of the wrong answer (known defect). In
+          play there is hardly a difference: v1.0 could try again at
+          once.
+  What 2  A line that set the countdown a second time is gone. Does
+          nothing; the first one stays. So the known defect remains that
+          a missile without a target still uses up the countdown.
+house_storage_update [11D0:0DA9]
+  What    Structures that are off the map (made, but not placed) never
+          count for the spice storage. In v1.0 they did while a mission
+          or a saved game was being loaded.
+  Reason  Likely.
+scenario_end_check [11D0:029E]: not changed
+  The questions about the manual come at the same two moments as in
+  v1.0: after a won mission, when campaign_level becomes 1 or 7. A wrong
+  end still leaves the program. The questions themselves are in
+  mentscrn.c.
+
+Known defects of v1.0 in these files that remain
+  house.c     the surplus of credits is cut for one house only; one
+              carryall for all reinforcements due in a pass; a
+              reinforcement refused at the edge is not tried again;
+              voice 41 at the end of the missile countdown
+  level.c     TimeOut is never used; house_alert does nothing for a
+              computer house; the team after the right one gets the
+              signal; 32 types for 27 rows; missile_launch reads a freed
+              record
+  map.c       Open_Special_Bloom exchanges house and type; Create_Spice
+              goes beyond the lower edge; Find_Approach_Cell gives only
+              a neighbour of the target
+  explosn.c   the owner of an effect is never set
+
+game/offsets.c
+--------------
+sprites has 355 entries, not 354, for the one picture more.
+
+CLAIMS
+======
+Claims 1, 2, 6 and 22 were traced to these files by other packages as
+well. The proven code confirms all four; the lines are given below.
+ 1 "Frigate arrival in T-0" is fixed: CONFIRMED.
+   house_update_all. v1.0 enters the block only with "delivery_delay >
+   0" and sets a new count only when a frigate was made or making it
+   failed. When the loop finds no starport with link == -1 the count
+   stays 0, and panel_draw (gui.c) shows it as T-0. v1.07 has no test
+   for "> 0" and ends with "else delivery_delay = 1", so every path
+   through the block that ends at 0 sets the count again.
+ 2 Starport numbers of the scenario are used correctly: CONFIRMED for my
+   files. Not the reading was wrong but what came after: v1.0 adds to
+   the stock in every pass of the game loop (see above), so the numbers
+   of [CHOAM] are lost in a few seconds. v1.07: 30 s and a limit of 10.
+   Whether scenload.c reads them otherwise too is for package B.
+ 6 The corners are no longer uncovered: CONFIRMED, for the lower right
+   corner at the start of a mission. mission_start (v1.0) sets
+   checks_suspended, so finish_load also goes through the units that
+   wait as reinforcements, at position FFFFFFFFh. unit_reveal lets that
+   pass for the player and his allies, and Sight_From turns it into tile
+   63,63. v1.07: "if (!In_Radar(center)) return;" at the top of
+   Sight_From. The same for a structure off the map, position 0, tile
+   0,0, the upper left corner; by reading that needs a structure in
+   work, so a saved game.
+   Seen only on maps of 62 by 62 tiles; the smaller ones do not reach
+   the corners. Only missions with such reinforcements are concerned.
+ 8 The computer rebuilds more: NOT DECIDED BY MY FILES. The choice of
+   what a construction yard builds, structure_choose_product (level.c),
+   is the same in both versions: only what is in the list House.rebuild.
+   Who fills that list is in structur.c (package C). house_alert is the
+   same too.
+13 The saboteur is visible: CONFIRMED. map_render: v1.0 draws the slots
+   0..15 and 22..101 and the sandworms by type; the saboteur has 16..18.
+   v1.07 draws from 20 on and the saboteur has 20..21. The same change
+   in the type table shows claim 14 (2 saboteurs, not 3) and 17
+   (sandworms 16..17, before 19..21).
+22 Wormsign for Atreides: CONFIRMED. visibility_add: v1.0 asks
+   "!allied(unit_house(unit), player_house)", v1.07 adds "or it is a
+   sandworm". By allied the only allied pair with the player in it is
+   Fremen and Atreides, so it concerns exactly worms of the Fremen with
+   an Atreides player (or worms of the player's own house).
+28 Silo 1000 instead of 1005, refinery unchanged: CONFIRMED. strudata.c,
+   storage of the row "Spice Silo": 1005 and 1000; refinery 1005 in
+   both. house_storage_update adds up these numbers; its limit of 32000
+   is the same.
+
+What a player could notice and the list lacks
+  - The starport sells out: one more unit in 30 s, at most 10 of a type.
+  - The frigate comes to the starport where the order was placed.
+  - Explosions do not harm a frigate.
+  - Fremen units attack the structures the Atreides player has found.
+  - Enemies can aim at Fremen of an Atreides player at once.
+  - Harvesters near the edge of the map look for spice on the map only.
+  - The friend and enemy counts of the outpost are more nearly right.
+  - No remains of a long line of text in the first column of the map.
+
+
+########################################################################
+PART I
+########################################################################
+CHANGES OF PACKAGE I: drawing of sprites, results and Hall of Fame,
+start of the game, main loop
+=====================================================================
+Files: engine/video/sprite.asm, ui/score.c, game/gameinit.c,
+game/gameloop.c. All four are proven byte for byte.
+"certain", "likely" and "guess" are about the REASON; what the code does
+is read from code that is proven. Nothing here was seen in a running
+game. The clock runs at 60 ticks a second.
+
+1. What a player can notice
+---------------------------
+
+ui/score.c, fame_score: the time bonus
+  A win gives a point for each minute under a limit. v1.0: 36 minutes
+  times (level + 1); v1.07: 45 minutes times the level.
+    mission      1    2    3    4    5    6    7    8    9
+    v1.0        72  108  144  180  216  252  288  324  360
+    v1.07       45   90  135  180  225  270  315  360  405
+  So the first missions give fewer points, up to 27, and the late ones
+  more, up to 45.
+  Reason, likely: campaign_level is raised before the score is worked
+  out, so that the + 1 counted a level too much. The figure 45 is a new
+  choice; that part is a guess.
+
+ui/score.c, fame_score: spice in the harvesters
+  What harvesters still carry is added to the spice of both sides.
+  a) Harvesters that are not on the map (in a refinery, under a
+     carryall) count now; v1.0 left them out.
+  b) The load of the enemy counts 7 for each unit of load, as that of
+     the player; it was 10. The enemy's bar is a little shorter.
+  c) The sum stops at 65000. In v1.0 it went over 65535 and started
+     again at 0.
+  Reason, a and c likely repairs (c is not in
+  original-defects-notes.txt); b likely: 7 is what the same line gave
+  the player, so 10 was an oversight.
+
+ui/score.c, Entry, fame_insert, fame_table, fame_pack, fame_unpack
+  A name in the Hall of Fame has at most 5 letters; it had 25. A row of
+  the table has 16 bytes, not 36, and SAVEFAME.DAT 128 bytes, not 288.
+  An old file is not recognized: v1.07 reads its first 128 bytes and
+  takes them for its own rows, so that the list of a player who kept the
+  file is wrong.
+  Reason, guess: the line shows name, house and rank. In v1.0 the rank
+  decided how much room was left for a name (see claim 29); with 5
+  letters there is room in all three languages.
+
+ui/score.c, fame_rank; fame_ranks in globals.c
+  Twelve ranks for ten. See claim 23.
+
+ui/score.c, fame_heading: the crests in the main menu
+  Without a house, as when the Hall of Fame is opened from the main
+  menu, the crests are those of Harkonnen (left) and Atreides (right);
+  they were those of Atreides and Ordos.
+  Reason, guess. The number changed from 8 to 1; columns of 8 pixels are
+  meant, and 1 is the first crest, which stands at pixel 8.
+
+game/gameinit.c, initialize_game: options before the menu
+  OPTIONS.CFG is read before the introduction and the main menu; v1.0
+  read it when the menu was left. So music or sound that the player has
+  switched off are off in the introduction and the menu too.
+  Reason, likely: that is its only effect.
+
+game/gameinit.c, initialize_game: the main menu
+  The title picture fades in, and goes for "Load a Game", in 30 ticks,
+  half a second; it was 15. The corner shows V1.07, was V1.0.
+  Reason: guess for the fades, certain for the number.
+
+game/gameinit.c, initialize_game: "Load a Game"
+  A saved game of v1.0 is not continued: load_game (mission.c, package
+  B) takes house and mission from it and sets scenario_request to 1,
+  "start the mission". After the file dialog v1.0 set scenario_request
+  to 0; v1.07 does so only when it is not 1. It then keeps the request,
+  and does not load the sprites here. This file shows the test; that a
+  save of v1.0 is what sets the 1 is shown by mission.c. The first round
+  of the main loop (game_run) finds the request and starts the mission
+  with its briefing.
+  Reason, certain: it is needed for that.
+
+game/gameloop.c, palette_animate: the blinking label
+  Colour 239, which alternates between white and red, rests at white
+  while selection_healthy is set. panel_state (gui.c, package F) sets it
+  for a structure above half of its hit points. So "Repair" blinks only
+  at half of the hit points or less.
+  A side effect: "Place it", the label of a finished structure
+  (ui_build_draw), uses the same colour. It blinked always in v1.0, and
+  in v1.07 only if the construction yard is damaged by half.
+  Reason, likely: a warning instead of a constant blinking. The side
+  effect was probably not wanted, a guess.
+
+game/gameloop.c, game_run: the language
+  New: three languages. The number comes from byte 8 of DUNE.CFG: 0
+  English, 1 French, 2 German. The words FRE or GER, as the first word
+  behind the name of the program, choose French or German for this run;
+  capitals do not matter. The table of extensions also has ITA and SPA,
+  which nothing chooses.
+  Reason, certain: the versions in other languages.
+  A new slip: with FRE as the only word the comparison with GER gets a
+  null pointer. It reads the first bytes of memory, which are not GER.
+
+engine/video/sprite.asm, wobble_offsets: sandworm and sonic wave
+  The two shimmer: each pixel is copied from some pixels further right.
+  The distance changes from one draw to the next: 4, 6, 4, 2, 4, 6, 4, 2
+  in v1.0 and 3, 2, 5, 4, 3, 2, 1, 1 in v1.07. The picture is distorted
+  a little less, in an uneven rhythm and by odd distances too.
+  Reason, guess: looks. Which of the two is prettier the code does not
+  tell.
+
+2. Repairs and changes without a visible effect
+-----------------------------------------------
+
+ui/score.c, fame_open
+  Without a file the mouse pointer is shown again; v1.0 left it hidden
+  (original-defects-notes.txt, 3318:0572). Reason, certain: a repair.
+  Not reached, as the menu offers the entry only when there is a file.
+  The second path of that defect, a full disk, is still there.
+  The score -1, "only show the list", is no longer given to fame_insert;
+  it never found a place there. Does nothing. The file is read with one
+  call in place of three; the same result.
+
+ui/score.c, fame_heading and fame_open: the colour that blinks
+  Two defects of the notes (3318:0B4E) are gone.
+  a) Without a house, colour and channel had no value, and a random byte
+     was changed. Now they are those of the Atreides.
+  b) The old colour 255 was saved through a pointer that was not set
+     yet. The line that saves it is gone, but not the lines that put it
+     back after a mission: fame_old is now always 0, so colour 255 is
+     black in the palette in memory until something sets it again.
+     From the main menu nothing is put back.
+  The colour does not blink any more while the list waits for a click.
+  Reason: certain for a, likely for b, which is half a repair.
+
+ui/score.c, fame_results
+  The bars end at 65000, not 64000. Two divisions by 1 are gone; they
+  did nothing. Reason: guess for the first; a tidy source.
+
+ui/score.c, fame_insert
+  The useless sum over the first letter of the name takes 14 turns, not
+  34, as the row is shorter. The defect (3318:10FC) is still there.
+
+game/gameinit.c, sprite_files_load
+  a) A file name without a point gets the extension of the language:
+     MENTAT.SHP and CHOAMSHP.SHP are now MENTAT.ENG and CHOAM.ENG.
+  b) New: BTTN.ENG with five pictures that have words on them, read
+     behind MOUSE.SHP. Its first four are the pictures 101 to 104 of
+     v1.0, the same bytes; the fifth is the word "Credits". So the
+     numbers 7 to 100 are 5 higher and those from 105 on 1 higher. The
+     numbers in this file moved with them: the recoloured buttons are 7
+     to 11, the pictures of the starport 111 to 128, the spice in
+     landscapes 53, the picture 20 of widget_create is 25.
+  Reason, certain: translation.
+  Its defect (32B7:16A8: colours of the first load go through a table
+  nobody has filled) is still there.
+
+game/gameinit.c, the title picture
+  TITLE.CPS is now TITLE.ENG, .FRE or .GER. Reason, certain.
+
+game/gameinit.c, map_generate, initialize_icons, initialize_game
+  fog_image in the place of the look-up of the same number;
+  icon_used is set to 0 before the icons are loaded, which sets it
+  anyway; TEAM.EMC is loaded before BUILD.EMC. The text of the source
+  only; no effect was found. The generated maps are the same.
+
+engine/video/sprite.asm, sprite_select
+  In a sprite file each entry of the list at the start has 4 bytes, not
+  2, and counts from behind the first word. The pointer that is returned
+  is normalized. So a file may be larger than 64 KB and a sprite can lie
+  anywhere. No file of the game needs it: the high words are 0 in all.
+  Reason, guess: the library was also meant for other games.
+  The files of v1.0 do not work with v1.07 and the reverse.
+
+engine/video/sprite.asm, raster_draw: drawing with a scale
+  Sprites that are scaled and cut by the edge of the window now start at
+  the right place, and the rest of a row is passed over by a routine of
+  its own. This repairs two defects of the notes (2738:0130), the second
+  not fully: a clear run that ends exactly at the edge still goes wrong.
+  Nothing in Dune II draws with a scale, in either version.
+  Reason, likely: the library was used and mended for another game.
+
+engine/video/sprite.asm, seven pixel routines with a priority
+  Only the bits 0 to 2 of the priority page are used, not 0 to 6. The
+  same two instructions were put into wsaframe.asm (package A). Nothing
+  in Dune II uses it. Reason, as above; the slips with the fraction
+  (2738, pixel_priority_wobble) are still there.
+
+3. Claims (list at the end)
+----------------------------
+
+23 "Two more ranks: Chief Warlord, Emperor": PARTLY RIGHT.
+   There are 12 ranks in place of 10, but three names are new: Warlord,
+   Chief Warlord and Emperor. "Scourge of Dune" is gone. And the limits
+   of the highest ranks moved. fame_ranks in globals.c; fame_rank in
+   score.c takes the first row whose limit is above the score, else the
+   last row:
+     score          v1.0                  v1.07
+     below 25       Sand Flea             Sand Flea
+     25 to 49       Sand Snake            Sand Snake
+     50 to 99       Desert Mongoose       Desert Mongoose
+     100 to 149     Sand Warrior          Sand Warrior
+     150 to 199     Dune Trooper          Dune Trooper
+     200 to 299     Squad Leader          Squad Leader
+     300 to 399     Outpost Commander     Outpost Commander
+     400 to 499     Base Commander        Base Commander
+     500 to 699     Scourge of Dune       Warlord
+     700 to 999     Ruler of Arrakis      Chief Warlord
+     1000 to 1399   Ruler of Arrakis      Ruler of Arrakis
+     1400 and more  Ruler of Arrakis      Emperor
+   v1.0:   {STR_SCOURGE_OF_DUNE, 700}, {STR_RULER_OF_ARRAKIS, 1000}
+   v1.07:  {STR_WARLORD, 700}, {STR_CHIEF_WARLORD, 1000},
+           {STR_RULER_OF_ARRAKIS, 1400}, {STR_EMPEROR, 1800}
+   The last limit is never compared with success: 1800 changes nothing.
+   The time bonus changed too (section 1), so the same play can give
+   another score.
+
+29 "Names can be longer in v1.0, depending on the length of the title":
+   CONFIRMED, both parts.
+   score.c, NAME_BYTES and fame_open:
+     edit_run(placed->name, NAME_BYTES - 1, NAME_WINDOW, ...)
+   NAME_BYTES is 26 in v1.0 and 6 in v1.07: 25 letters and 5.
+   In both versions edit_run (textedit.c) also refuses a letter that
+   would not fit the window, and fame_table works its width out from
+   what stands behind the name:
+     space = stage - 4;
+     space = space - 32 - (unsigned)string_width(text_buffer);
+   text_buffer holds ", house rank". Worked out with NEW8P.FNT of v1.0,
+   there is room for this many letters n:
+                              Harkonnen   Atreides   Ordos
+     Sand Flea                    14          15        18
+     Base Commander                7           8        11
+     Ruler of Arrakis              7           8        11
+     Outpost Commander             4           6         8
+   So the limit of 25 was hardly ever reached. In v1.07 the 5 letters
+   are the limit, save for wide letters behind "Outpost Commander" of
+   the Harkonnen, where 4 letters n fit. The table is computed, not
+   seen in the game.
+
+20 (package F) "The Repair button blinks only below 50%": this file
+   confirms its half, see palette_animate in section 1.
+
+32 (package A) "Another format of the graphics files": for the sprite
+   files the header of a sprite is the same 10 bytes; the list at the
+   start of the file has 4 bytes for each sprite in place of 2. All
+   sprites of MOUSE, UNITS2, PIECES and ARROWS.SHP are the same bytes in
+   both versions, only at other places.
+
+4. What the list lacks and a player would notice
+------------------------------------------------
+From these four files, most noticeable first:
+  - Names in the Hall of Fame: 5 letters at most, and the old file is
+    misread.
+  - The rank "Scourge of Dune" is gone, and Ruler of Arrakis needs 1000
+    points, not 700.
+  - The time bonus: 45 minutes for each level.
+  - The label "Place it" does not blink while the construction yard is
+    above half of its hit points.
+  - The option for music and sound holds in the introduction and menu.
+  - The spice of enemy harvesters counts less in the results.
+  - French and German, by DUNE.CFG or by FRE and GER on the command
+    line.
+  - A calmer shimmer of the sandworm and the sonic wave.
+  - Slower fades of the main menu.
+  - Other crests in the Hall of Fame when opened from the menu.
+From the data: in UNITS.SHP the pictures 60 to 62 (32 by 32) differ a
+little, not looked at further; the five pictures of explosion 12 in
+UNITS1.SHP are empty now. No type row and no call in the C code names
+explosion 12; a script could.
+
+
+########################################################################
+THE CLAIMS
+########################################################################
+CLAIMS ABOUT v1.0 AGAINST v1.07 from a public forum thread (forum.dune2k.com
+topic 20343, 2009-2017), made by watching the game. They are statements to
+test, not facts. [letter] = package whose code should decide it.
+
+ 1 Fixed: "Frigate arrival in T-0" at the starport. [A H]
+ 2 The numbers in stock at the starport given in a scenario are now used
+   correctly. [B H]
+ 3 Fixed: a carryall with scripted reinforcements could get stuck at the
+   edge of the map. [D E]
+ 4 Fixed: small graphical fault on the Atreides mentat screen. [F, data]
+ 5 Fixed: a broken frame in the gun turret animation. [C, data]
+ 6 The corners of the map are no longer uncovered at the start. [B H]
+ 7 Minor errors in briefing texts fixed. [data]
+ 8 The AI rebuilds destroyed structures more actively and often. [C H]
+ 9 Building repair costs less. [C]
+10 Palace repair costs nothing, a bug. [C]
+11 Buildings on the map: at most 80 instead of 81. [C]
+12 The player can build slabs and walls when that limit is reached. [C]
+13 The saboteur is visible to the player. [H D]
+14 At most 2 saboteurs on the map instead of 3. [D]
+15 Ornithopter hit points 25 instead of 10. [D]
+16 Troopers and launchers can fire at air units. [D E]
+17 At most 2 sandworms instead of 3. [D]
+18 A sandworm leaves after 3 units instead of 4. [D E]
+19 Turrets no longer ignore Fremen units and sandworms. [C]
+20 The Repair button flashes red only below 50% hit points; in v1.0
+   always. [F]
+21 Most orders can be given with the first letter of their name; A no
+   longer means Harvest, G means Guard, H no longer Retreat. [F D data]
+22 Wormsign is announced to the Atreides too (v1.0: only when the owner of
+   the worm is not allied). [H D]
+23 Two more ranks: Chief Warlord, Emperor. [I]
+24 The Fremen colours are a bit brighter. [data]
+25 Fewer animation frames of heavy factory, repair facility and high-tech
+   factory (a later post doubts the heavy factory). [C data]
+26 Mentat database entries "Sardaukar" and "Frigate" removed. [data]
+27 Letters C, E, F, L of the 6 point font one pixel narrower. [data]
+28 Spice silo holds 1000 instead of 1005; refinery unchanged. [C H data]
+29 Names in the Hall of Fame can be longer in v1.0; the poster then thought
+   it depends on the length of the title behind them. [I]
+30 A structure finished by a captured construction yard belongs to the old
+   owner in v1.0; fixed in v1.07? [C]
+31 Power of a captured windtrap is not counted; in both versions? [C]
+32 Graphics files of v1.0 have another format; the header is said to be one
+   byte (or word) longer in v1.07. [A]

@@ -1,0 +1,82 @@
+Mentat, campaign map and results: mentscrn.c, menthelp.c, stratmap.c,
+score.c, victory.c
+=====================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. Addresses are stub segment and offset inside the overlay.
+Nothing here was run unless a line says so.
+
+  mentscrn.c  row 199  32D9:0000..19A7   DS:1FEC..2039, 76D6..7735,
+                                         far data 2AEB:0000..002F
+  menthelp.c  row 200  32DF:0000..0E94   DS:203A..2051, 7736..7760
+  stratmap.c  row 208  3303:0000..1396   DS:26A4..2744, 78F6..7927
+  score.c     row 211  3318:0000..15BD   DS:27F2..283F, 7928..795A
+  victory.c   row 188  32A7:0000..0203   DS:1396..1417
+
+All were compiled by bcc directly, not through TASM (calls to later
+routines are NOP, PUSH CS, CALL; victory.c shows nothing). All their
+routines have stubs, so none is shown to have been static.
+
+
+mentscrn.c (row 199)
+--------------------
+19 calls stay inside the overlay, 10 of them to a later routine, all
+without the NOP behind the CALL that TASM gives. Six of the ten are in
+the routine of the manual question (108D), on both sides of 150B. With
+-B the file does not match.
+
+The byte at 150B. The DUNE2.EXE that is passed around has OR AX,AX and then EB 2E at
+1509: an unconditional jump to the approval, so the 46 bytes of the
+rejection at 150D are never reached. The plain "if (strcmp(...))
+rejection; else approval" compiles to all 6568 bytes but that one: 74h
+(JE) in place of EBh. No C form gives OR AX,AX followed directly by EB.
+74h is Westwood's byte: with it the official patch to v1.07 accepts the
+file (building.md).
+
+mentat_pose (DS:37E2) is used only here, but stands among the shared
+variables of globals.c.
+
+
+menthelp.c (row 200)
+--------------------
+-d is needed for the literal "", which is the end of "MENTAT%c"; the
+file also needs "#pragma option -a-". The address of help_choose is
+stored into a widget with two MOV instructions whose fixups lie six
+bytes apart.
+
+
+stratmap.c (row 208)
+--------------------
+-d is needed. region_chosen (DS:26A4) is given to this file because it
+stands between the data of ini.c, which end at 26A3, and this file's own
+deadline, and shutdown.c (row 207) never uses it. gameloop.c, loadgame.c
+and savegame.c use it too. An inference from the link order, supported,
+not proven. DS:2745 is a byte of alignment.
+
+
+score.c (row 211)
+-----------------
+-d is needed: "%u" and "SAVEFAME.DAT" are used several times at one
+address, and " " in the table routine is the end of ", " (DS:283A). The
+file also needs "#pragma option -a-". The rank table (DS:3362..338B) is
+used only here, but does not lie next to the data of this file, so it
+cannot come from this object; it is in globals.c.
+
+fame_buttons (08CD) measures the texts of the two buttons with the font
+of 8 pixels and draws them with that of 6 pixels, so the buttons are
+wider than their texts need (confirmed by a run).
+
+Run once, before the whole-program proof, original against recovered
+code: 208 cases with equal results (34 ranks, 120 scores, 16 insertions,
+12 file conversions, 12 headings, nine tables, four visits to the Hall
+of Fame with typed names, one page of results), pages and SAVEFAME.DAT
+included. The mission was made up and the keys were given by a timer.
+An empty name was refused and the space at the end of a name dropped.
+Not tried: a crest for a house outside 0..2, for which fame_heading sets
+no colour; disk errors; the exact timing of the animations; the change
+from a real mission.
+
+
+victory.c (row 188)
+-------------------
+No caller of its three stubs was found.

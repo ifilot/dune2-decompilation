@@ -1,0 +1,105 @@
+What the compiler, the assembler and the linker do
+==================================================
+
+The rules that the notes of the single files refer to, found while the
+files were recovered. Tools: Borland C++ 3.1 (bcc -ml), TASM 3.1, TLINK
+5.1; one file, utility.c, came from Borland C++ 2.0 (notes-files.txt).
+The order of declarations is explained in src/dune2/include/dune2.h, the
+inputs of the build other than the sources in building.md.
+Every point was seen in the bytes of the files named with it. Whether it
+holds beyond them was not looked at, unless the line says so.
+
+
+How a file was compiled: what the calls show
+--------------------------------------------
+A far call between two routines of one file appears as
+  NOP, PUSH CS, CALL   the routine called stands further down, and bcc
+                       wrote the object itself. TLINK made the short
+                       form of a far call
+  PUSH CS, CALL, NOP   the same, but the file went through TASM (option
+                       -B or "#pragma inline")
+  PUSH CS, CALL        the routine called stands further up; tells
+                       nothing on TASM
+So a file whose calls all go up does not show how it was made.
+
+Through TASM went five C files: map.c, math.c, mapview.c, tile.c and
+sounddrv.c (rows 198, 195, 7, 14, 36). gameinit.c and others have asm
+statements too, but bcc assembles those itself. The relocations of the
+overlay records of math.c and map.c run upward, those of all other
+overlays downward: TASM writes the fixups in rising order, bcc does not.
+For utility.c the same shows in the resident relocations: without -B
+they have the order of the original.
+
+
+Names, stubs and the hash of TASM (confirmed)
+---------------------------------------------
+TASM 3.1 writes the public names in the order of a hash of the letters:
+  h = 0; for each character c: h = rol16(h, 5) xor c
+  slot = h and 1FFFh; if it is taken, slot + 11, and so on
+The name counts with its leading underscore. The table has 8192 slots.
+The order of the definitions matters only between names that meet in one
+slot. This was read in the code of TASM.EXE (file offsets 3895..391B)
+and checked with seven small modules and with math.c and map.c.
+
+TLINK numbers the entries of an overlay's stub segment in the reverse of
+the order of the publics. So for a file that went through TASM the
+entries of the original depend on the names in the original source. That
+is what the names of math.c and map.c rest on (notes-map.txt). In a file
+that bcc wrote itself the order is that of the first declaration, and
+the names do not matter.
+
+Every public routine of an overlay gets an entry, also one that nobody
+calls. A routine without an entry was therefore probably static. A
+resident file has no stubs and shows nothing of this. The address of an
+overlay routine in a table is stored as that of its entry.
+
+
+Data
+----
+* bcc places the literals of a file behind its variables, in the order
+  of their first use. With -d equal ones are stored once, and one that
+  is the end of a longer one is not stored either (gameinit.c, the
+  two formats of numbers).
+* Tables stand in the order of their definitions. Where a table lies
+  between literals of two routines, it stood between these routines, or
+  was static inside one; the bytes do not tell which.
+* The _DATA and the _BSS of each C file begin at an even address. A
+  variable at an odd address cannot be the first of a file.
+* A file without code leaves a row of length 0, or of one byte to align
+  the next, in the segment table (rows 4, 51, 58, 75, 83).
+* An initialized far array declared with [] opens a far segment of its
+  own; one with a size is appended to the last one (strudata.c,
+  globals.c).
+
+
+Code
+----
+* Equal pieces of code in front of a jump to the same place are joined;
+  which copy stays depends on -y.
+* Two calls at the ends of two branches are joined unless a label stands
+  between a call and the join. Examples and the use of SI and DI:
+  notes-structures.txt, structur.c.
+* "x += t[i]" adds to memory, "x = x + t[i]" does not (main.c).
+* The pseudo registers _AX, _DL and so on are the last means where a
+  value stays in a register over a statement (memory.c, window.c).
+* -Oe -rd were needed for one file only, scenload.c
+  (notes-scenario.txt), -G and -Z for shuffle.c (notes-scenes.txt).
+
+
+How a file was recovered
+------------------------
+In short, for a further version of the program:
+1. List the routines of the segment; they must fill its size in the
+   segment table or in the overlay directory.
+2. Look at the calls inside the segment (above): bcc or TASM. Write the
+   routines in the order of their addresses into one file, with no
+   equate, empty body or extern for a routine of the same file.
+3. Find the data. Collect the DS offsets that the code uses and search
+   the program for each. Tables that only this file uses and that stand
+   together are its _DATA. Define each in front of its first user.
+4. Compile and compare with the original until code, data and
+   relocations are equal.
+5. Compare the entries of the stub with the public routines. What has no
+   entry was probably static.
+A changed order of the tables or of the routines does not match (tried
+with map.c).

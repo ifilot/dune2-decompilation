@@ -1,0 +1,184 @@
+Display: the graphics library, page buffers, sprites, palette
+======================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. All files are in src/dune2/engine/video and resident; the
+addresses are segment:offset of the image. Nothing here was run.
+
+  graphics.asm  row 40  200A:000E..13BD  DS:5D0E..5DD9 (inferred)
+  gfxinit.c     row 65  2324:0009..0416  DS:647C..650C
+  gfxstart.c    row 39  2008:0007..002C  none
+  gfxptrs.asm   row 83  2806, no code    DS:6632..6719 (inferred)
+  vidmode.c     row 71  23CD:0004..006F  DS:6522..6537, 90D4..90F3
+  pagesel.c     row 62  22F7:000B..0025  none
+  pageclr.c     row 46  223E:000E..00D5  none
+  resslot.c     row 54  228D:000C..003F  none
+  clipcopy.c    row 45  2235:0007..009D  none
+  pagechg.asm   row 35  1B37:0002..0057  none
+  border.c      row 50  227A:000B..0079  none
+  sprite.asm    row 80  2738:000C..0894  DS:6628..6631 (supported)
+  sprsize.c     row 67  236F:0009..0092  none
+  remap.asm     row 95  29E2:000E..00A5  none
+  palette.c     row 64  22FE:0001..0268  none
+  palstep.asm   row 93  29D1:0008..00F5  DS:67B2..6DB1 (supported)
+
+
+graphics.asm (row 40)
+---------------------
+1149 of the 5040 bytes are data read through CS. The variables of the
+XOR rectangle, 0182 to 0186, lie in the tail of the table for the
+colours of glyphs (0091..0186).
+
+The table of 51 entries. They name the routines in the order of their
+addresses but for 5D1A, 5D32, 5D9A and the last two. Eighteen lead to a
+single RETF; 5D32 leads to the last byte of the segment (13BD) and 5D9A
+to 0067, both zero bytes and not code. 27 entries have no user in the
+program. The last one points to the table of row offsets at 0187.
+Whose table it is: it stands between the data of the overlay manager
+(row 38, to 5D0D) and of row 41 (from 5DDA), so rows 39 and 40 are left.
+It names the 18 RETFs and the two zero bytes of row 40, which only that
+file can do without a special export. Inferred, not proven.
+
+
+gfxinit.c (row 65)
+------------------
+The switch tables are at 03F1 (4 words), 03F9 (9) and 040B (6). The
+empty cases 0, 1, 2, 4 and 5 give the first. DS:650D is a pad byte. The
+pointer to the default font (DS:90C9) is not of this file: its address
+is odd, so it cannot begin a _BSS; it is with the engine variables,
+engdata.c.
+
+
+gfxstart.c, gfxptrs.asm (rows 39, 83)
+-------------------------------------
+No call stays inside the segment of gfxstart.c, so its bytes do not show
+whether TASM was used.
+
+Row 83 is an object without code. Its data stand between those of row 80
+(to 6631) and row 85 (from 671A); rows 81 to 84 have no other. The byte
+2806:0003 brings the code position from 0003 to 0004, so its empty code
+segment is aligned to words. Those of Borland C here are aligned to
+bytes, so the file was probably assembly. Row 83 as the owner is
+inferred, not proven.
+
+
+vidmode.c (row 71)
+------------------
+The code uses nine words of the table. Whether the zero behind them
+(DS:6536) is a tenth element or a variable of its own the bytes do not
+show.
+
+
+resslot.c (row 54)
+------------------
+The table of segments (page_segments, DS:637D) is at an odd address and
+so cannot begin the data of a C file. It is in engdata.c with the other
+engine variables; rows 27, 35, 59 and 65 use it too.
+
+
+Screen pages and resource slots in both versions, 2026-12-27
+------------------------------------------------------------
+The two far routines of resslot.c occupy 52 resident bytes. Positions
+below are relative to the unloaded image, with inclusive file ranges.
+Both MZ headers take 4C00h bytes. No MZ relocation touches either span.
+
+  version  directory  image span       file span     page_segments
+  v1.0     row 54     228D:000C..003F  274DC..2750F  332F:637D
+  v1.07    row 53     2332:0003..0036  27F23..27F56  32F0:6473
+
+Capstone 5.0.6 and NDISASM
+2.16.01 agree on 24 instructions in each span. Both routines take
+[BP+6] modulo 16. resource_slot sets bit 0 and resource_slot_even
+clears it. Both double the result to read a word and return the segment
+in DX with AX zero. The lookup alone cannot show whether two entries
+hold the same segment.
+
+main.c chooses GRAPHICS_MGA and passes 1 for contiguous allocation.
+gfxinit.c rounds each nonzero request from slot 3 onwards up to a
+paragraph and gives both entries of each pair the same segment.
+Slots 0 and 1 point at A000:0000. Other display modes in the library
+can separate the page and slot. The table gives bytes in decimal.
+
+  pair   gui.h names                v1.0 request/size   v1.07 request/size
+  0/1    PAGE_SCREEN / SLOT_SCREEN     video  64000        video  64000
+  2/3    PAGE_BACK   / SLOT_BACK       64500  64512        64500  64512
+  4/5    PAGE_WORK   / SLOT_WORK       64000  64000        64000  64000
+  6/7                  SLOT_SPRITES    63390  63392        64781  64784
+  8/9                  SLOT_GAME       40818  40832        41028  41040
+
+Confirmed uses in the game sources
+
+  * graphics.asm page_copy takes the odd member for the source and
+    the even member for the destination. It exits on equal segments.
+    In stratmap.c MAPMACH.CPS is already on PAGE_WORK when loaded
+    into SLOT_WORK. The same applies to the SLOT_BACK to PAGE_BACK
+    copies of the planet and region pictures. Keep the arguments.
+  * During play initialize_icons puts ICON.ICN, ICON.MAP, the facing
+    table and UNIT.EMC in SLOT_WORK. The dialog saves in options.c
+    overwrite it. The Mentat uses page 4 for the talking picture
+    and slot 3 for the movie in mentat_speak. In credits_scroll,
+    PAGE_BACK holds the picture and PAGE_WORK the frame with text.
+  * Every sprite_files_load call uses SLOT_SPRITES. With no transition
+    the movie buffer in sequence.c can span slots 3, 5 and 7. With
+    a dissolve or shuffle slot 3 is needed for the picture, leaving
+    slots 5 and 7. credits_load uses slot 7 for shadow and text, slot
+    9 for sprite scratch space and palettes.
+
+SLOT_GAME during play, offsets in bytes from the start of the buffer.
+Follow initialize_game in gameinit.c, including the four pool sizes
+returned by the initializers. memory_normalize changes the segment
+and offset representation without inserting padding (memxfer.asm).
+
+  start v1.0  v1.07    contents                         bytes per record
+           0      0    12345678h                            4
+           4      4    4096 tiles                           4
+       16388  16388    102 units                          128
+       29444  29444    16 teams                            83
+       30772  30772    6 houses                            66
+       31168  31168    80 / 82 structures                  88
+       38208  38384    one skipped structure               88
+       38296  38472    110 / 112 stamps                    17
+       40166  40376    32 explosions                       20
+       40806  41016    end, exclusive
+
+Both requests exceed the layout by 12 bytes before rounding. The
+reason is unresolved. The increase of 210 bytes matches two structures
+and two stamps. No additional record is inferred from the remainder.
+GAME_BUFFER_BYTES in dune2.h now sums the rows above and those 12
+bytes. Both main.c files use it. STRUCTURE_POOL in each map.h also
+sets the count in strupool.c.
+
+
+clipcopy.c (row 45)
+-------------------
+With a nested "if" for the early return the code is two bytes shorter.
+
+
+pagechg.asm (row 35)
+--------------------
+Assembly, not C: it pushes AX BX CX DX ES DI DS SI, holds a segment in
+DX, moves DS to the page and loops on REPE CMPSW and JCXZ. JCXZ ends the
+loop when CX reaches zero, whatever the last comparison gave: that is
+the lost last word.
+
+
+sprite.asm (row 80)
+-------------------
+That DS:6628..6631 belong to the file is supported, not proven: both
+writers are in it; row 78 reads 662E and 6630, row 90 reads 6628. The
+names of the slots of the stack frame come from their use.
+
+
+palette.c (row 64)
+------------------
+Calls to routines further down have the NOP, those back to 003B have
+none: plain C, not through TASM, in this order.
+
+
+palstep.asm (row 93)
+--------------------
+That the cache belongs to this file rests on its place, at the end of
+which the data of row 94 begin, and on the transfer being its writer.
+Whether the second half (DS:6AB2 on) is part of the same array is not
+established. palette_step_color relies on INC leaving the carry of SUB.
+Interrupts are off only during the loop of OUT.

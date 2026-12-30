@@ -1,0 +1,119 @@
+The game screen, widgets and menus: gui.c, widggame.c, widget.c,
+widglist.c, widggrey.c, stiprect.asm, scrollbr.c, textedit.c,
+menulist.c, options.c, factory.c, string.c
+================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. Resident addresses are segment:offset of the image, those
+of an overlay stub segment and offset inside it. Nothing here was run.
+
+  gui.c         row 21   0EB1:000F..21EA   DS:31A4..3325, 7EB2..82B7
+  widggame.c    row 9    08C1:0003..127E   DS:2E36..2E55
+  widget.c      row 186  32A1:0000..0A2F   DS:136E..1395, 76D4..76D5
+  widglist.c    row 182  328A:0000..03CF   none
+  widggrey.c    row 42   218B:000E..00AF   none
+  stiprect.asm  row 81   27C1:0006..00ED   none
+  scrollbr.c    row 212  3320:0000..0A13   none
+  textedit.c    row 213  3327:0000..036A   DS:2840..2845
+  menulist.c    row 201  32E5:0000..0546   DS:2052..2053, 7762..7765
+  options.c     row 204  32F1:0000..13E7   DS:20B8..255E, 77C0..78F4
+  factory.c     row 184  3294:0000..1B6E   DS:12F0..136D, 76AC..76D3,
+                                           far data 2AB3:0000..00C1
+  string.c      row 16   0DA3:000B..018F   none
+
+All C files here were compiled by bcc directly, not through TASM, where
+that can be seen (calls to later routines are NOP, PUSH CS, CALL). It is
+not visible in widggame.c, where no routine calls another one, and not
+noted for widglist.c, widggrey.c and string.c.
+
+
+gui.c (row 21)
+--------------
+Compiler options. Most likely -d: "%6d" and "%d" are used twice each and
+stand there once. Without -d the data is 393 bytes for 386. Named arrays
+for the formats would avoid that, but the three texts stand behind all
+tables, where bcc puts literals. With -O the code is 8518 bytes for
+8668. -i64 makes no difference.
+
+The variables at DS:7EB2 were static inside the routines, or something
+of the same effect: as variables of the file, static or not, bcc 3.1
+places them in another order (tried for all of them together). The size
+of each is the distance to the next known variable, so padding cannot
+be excluded. The next byte, 82B8, belongs to path.c.
+
+The colours of the frames (DS:31A8, 40 bytes) are also used by score.c
+(row 211, file offsets 56D0A, 56D25 and 56EE3), so they were not static.
+No other row was found to use the rest of the data. Which of the other
+variables were static is not visible.
+
+
+widggame.c (row 9)
+------------------
+-i64 matches as well, -O does not. A search for DS offsets reports
+DS:9000 for this file; that is the value 0090h of a switch (0CC4), not a
+reference. No uninitialized data was found.
+
+ui_map_input (004D): four paths end with "pop cx" and join the one at
+081D, inside the last "if"; the others and the final 0821 jump to the
+first "return 1" at 00F9. With -y a plain "return 1;" on each path gives
+this, without -y it does not.
+ui_build_draw (0840): both branches of the test for a factory store the
+icon. In the plain if/else form bcc joins the two stores, with -y too. A
+block end or a label behind the second store stops that: "do {} while
+(0)", "if (1)" and an unused label all match, a "break" in the branches
+does not. The original may have had a macro there; unresolved. The build
+time is if / else if / else: a conditional index is four bytes shorter.
+
+
+widget.c (row 186)
+------------------
+The order of declaration fixes the frame of ui_list_dispatch: left, top,
+notify and active are declared inside the block for one widget, and the
+value of the switch then lies between them and the outer locals. The
+default of the switch is shared with the case 0100h. The hit test
+includes the right and the lower edge.
+
+
+widglist.c, widggrey.c, stiprect.asm, scrollbr.c (rows 182, 42, 81, 212)
+------------------------------------------------------------------------
+The four routines that scroll_create and scroll_arrow store in a widget
+(draw, press, up, down) are stored as the addresses of their stubs:
+3320:002A, 0043, 0039 and 003E. Nothing else beyond the sources.
+
+
+textedit.c (row 213)
+--------------------
+A search for DS offsets reports DS:7801 for this file; that is a switch
+table (02BB..02CA) read as code.
+
+
+menulist.c (row 201)
+--------------------
+menu_index (0000) and menu_flash (0074) have no stub and are called with
+PUSH CS, CALL without NOP: they were defined first and were probably
+static.
+
+
+options.c (row 204)
+-------------------
+-d is needed: the three uses of "OPTIONS.CFG" share one copy. The writer
+at 0051 has no stub and was probably static. In the dialog builder
+(0855) the key is assigned in both arms of an if/else, and the compiler
+merges the tails; the scroll routine (0D04) is an if around its body, as
+an early return gives another jump. DS:78F5 is padding.
+
+
+factory.c (row 184)
+-------------------
+purchase_icons at 0F71 has no stub and was probably static. The nine
+click routines are stored in the buttons (2AB3) as their stubs, and
+qsort gets the stub 3294:0098. No other row uses DS:76AC..76D3 or the
+segment 2AB3. -d and -i64 make no difference to the bytes.
+
+
+string.c (row 16)
+-----------------
+The data of select.c end where those of unitpool.c start (DS:318C), so
+this file has none; the pointer to the text (DS:3466) is defined in
+globals.c. "offset = offset" in help_text is a store in the original
+too.

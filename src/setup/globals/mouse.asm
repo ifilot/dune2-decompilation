@@ -1,0 +1,2749 @@
+; Generated from production definitions only; native field emission order.
+extrn _setup_error_io_failure:far
+extrn _setup_application_retry_default:far
+extrn _setup_geometry_wait:far
+extrn _setup_font_current:byte
+extrn _setup_memory_allocate:far
+extrn _setup_memory_free:far
+extrn _setup_mouse_callback_buffer_get:far
+extrn _setup_mouse_callback_buffer_set:far
+extrn _setup_display_combination:near
+extrn _setup_display_ega:near
+extrn _setup_display_cga:near
+extrn _setup_display_mono:near
+extrn _setup_devices_digitized:byte
+extrn _setup_devices_music:byte
+extrn _setup_devices_effects:byte
+extrn _setup_device_label_012a:byte
+extrn _setup_device_label_013e:byte
+extrn _setup_device_label_014c:byte
+extrn _setup_device_label_015e:byte
+extrn _setup_device_label_0169:byte
+extrn _setup_device_label_016a:byte
+extrn _setup_device_label_017a:byte
+extrn _setup_device_label_0188:byte
+extrn _setup_device_label_019a:byte
+extrn _setup_device_label_01a5:byte
+extrn _setup_device_label_01b4:byte
+extrn _setup_device_label_01c2:byte
+extrn _setup_device_label_01c8:byte
+extrn _setup_device_label_01d6:byte
+extrn _setup_device_label_01e1:byte
+extrn _setup_device_label_01e2:byte
+extrn _setup_device_label_01f3:byte
+extrn _setup_device_label_0201:byte
+extrn _setup_device_label_0213:byte
+extrn _setup_device_label_021e:byte
+extrn _setup_device_label_022d:byte
+extrn _setup_device_label_023b:byte
+extrn _setup_device_label_0241:byte
+extrn _setup_device_label_024f:byte
+extrn _setup_device_label_025a:byte
+extrn _setup_menu_read_name:byte
+extrn _setup_menu_write_name:byte
+extrn _setup_device_prefix_format:byte
+extrn _setup_questions_marker:byte
+extrn _setup_ui_filename_format:byte
+extrn _setup_application_escape_key:byte
+extrn _g_0282:byte
+extrn _setup_engine_program_name:byte
+extrn _arg_028a:byte
+extrn _setup_application_pad_028d:byte
+extrn _setup_pool_a20_enabled:byte
+extrn _setup_xms_entry:byte
+extrn _setup_pool_enabled:byte
+extrn _setup_xms_umb_size:byte
+extrn _setup_xms_umb_segment:byte
+extrn _setup_pool_fatal_errors:byte
+extrn _setup_pool_error:byte
+extrn _setup_pool_error_message:byte
+extrn _setup_application_text_029c:byte
+extrn _setup_pool_error_format:byte
+extrn _setup_application_text_02c4:byte
+extrn _setup_error_windows:byte
+extrn _setup_geometry_windows:byte
+extrn _setup_file_empty_name:byte
+extrn _setup_application_pad_0317:byte
+extrn _setup_display_ega_table:byte
+extrn _setup_display_combination_table:byte
+extrn _setup_display_probe_table:byte
+extrn _setup_application_state_033b:byte
+extrn _setup_application_state_033e:byte
+extrn _setup_application_state_0341:byte
+extrn _setup_memory_low_water:byte
+extrn _setup_memory_peak_used:byte
+extrn _setup_memory_initial_capacity:byte
+extrn _setup_memory_file_error:byte
+extrn _setup_interpolation_initialize:byte
+extrn _setup_numeric_digits:byte
+extrn _setup_application_pad_0365:byte
+extrn _setup_memory_heap_error:byte
+extrn _setup_application_messages:byte
+extrn _setup_file_preload_text:byte
+extrn _setup_width_memory_message:byte
+extrn _setup_width_alloc_message:byte
+extrn _setup_cleanup_heap_error:byte
+extrn _setup_graphics_driver_error:byte
+extrn _setup_graphics_font_error:byte
+extrn _setup_error_formats:byte
+extrn _setup_application_state_0386:byte
+extrn _setup_application_state_038a:byte
+extrn _setup_application_state_038e:byte
+extrn _setup_application_state_0392:byte
+extrn _setup_application_state_0396:byte
+extrn _setup_application_state_039a:byte
+extrn _setup_application_state_039e:byte
+extrn _setup_application_state_03a2:byte
+extrn _setup_application_state_03a6:byte
+extrn _setup_application_state_03aa:byte
+extrn _setup_application_state_03ae:byte
+extrn _setup_error_escape_text:byte
+extrn _setup_application_state_03b6:byte
+extrn _setup_application_state_03ba:byte
+extrn _setup_application_state_03be:byte
+extrn _setup_application_state_03c2:byte
+extrn _setup_application_state_03c6:byte
+extrn _setup_error_drive_format:byte
+extrn _setup_error_open_failure_format:byte
+extrn _setup_error_io_failure_format:byte
+extrn _setup_engine_manager_error:byte
+extrn _setup_engine_source_error:byte
+extrn _setup_engine_memory_error:byte
+extrn _setup_geometry_prompt:byte
+extrn _setup_application_text_03e6:byte
+extrn _setup_application_text_0416:byte
+extrn _setup_application_text_044d:byte
+extrn _setup_application_text_0488:byte
+extrn _setup_application_text_04ba:byte
+extrn _setup_application_text_04d0:byte
+extrn _setup_application_text_0512:byte
+extrn _setup_application_text_0541:byte
+extrn _setup_application_text_0565:byte
+extrn _setup_application_text_0580:byte
+extrn _setup_application_text_059a:byte
+extrn _setup_application_text_05af:byte
+extrn _setup_application_text_05ce:byte
+extrn _setup_application_text_05ec:byte
+extrn _setup_application_text_060b:byte
+extrn _setup_application_text_0629:byte
+extrn _setup_application_text_0651:byte
+extrn _setup_application_text_0675:byte
+extrn _setup_application_text_06a3:byte
+extrn _setup_application_text_06c4:byte
+extrn _setup_application_text_06fb:byte
+extrn _setup_application_text_071f:byte
+extrn _setup_application_text_0755:byte
+extrn _setup_application_text_0776:byte
+extrn _setup_application_text_079c:byte
+extrn _setup_application_text_07c5:byte
+extrn _setup_application_text_07f4:byte
+extrn _setup_application_text_080f:byte
+extrn _setup_application_text_0831:byte
+extrn _setup_application_text_085a:byte
+extrn _setup_application_text_088d:byte
+extrn _setup_application_more_text:byte
+extrn _setup_application_text_08b3:byte
+extrn _setup_file_search_drives:byte
+extrn _setup_application_state_08bb:byte
+extrn _setup_cleanup_hook:byte
+extrn _setup_error_screen:byte
+extrn _setup_width_base:byte
+extrn _setup_geometry_y_spacing:byte
+extrn _setup_font_width:byte
+extrn _setup_font_height:byte
+extrn _setup_width_table:byte
+extrn _setup_palette_video_mode:byte
+extrn _g_08cc:byte
+extrn _setup_mouse_global_08ce:byte
+extrn _setup_mouse_global_08d0:byte
+extrn _setup_mouse_global_08d2:byte
+extrn _setup_mouse_global_08d4:byte
+extrn _setup_file_error_handler:byte
+extrn _setup_application_state_08da:byte
+extrn _setup_memory_retry:byte
+extrn _g_08dc:byte
+extrn _setup_memory_allocation_count:byte
+extrn _setup_geometry_paging:byte
+extrn _g_08e3:byte
+extrn _setup_error_enabled:byte
+extrn _setup_geometry_enabled:byte
+extrn _setup_overlay_setting:byte
+extrn _setup_application_text_08e7:byte
+extrn _setup_resource_segments:byte
+extrn _setup_application_text_08e9:byte
+extrn _setup_application_state_08eb:byte
+extrn _setup_application_state_08ed:byte
+extrn _setup_application_state_08ef:byte
+extrn _setup_application_state_08f1:byte
+extrn _setup_application_state_08f3:byte
+extrn _setup_application_state_08f5:byte
+extrn _setup_application_state_08f7:byte
+extrn _setup_application_state_08f9:byte
+extrn _setup_application_state_08fb:byte
+extrn _setup_application_state_08fd:byte
+extrn _setup_application_state_08ff:byte
+extrn _setup_application_state_0901:byte
+extrn _setup_application_state_0903:byte
+extrn _setup_application_state_0905:byte
+extrn _setup_application_state_0907:byte
+extrn _setup_application_state_0909:byte
+extrn _setup_application_state_090b:byte
+extrn _setup_application_state_090d:byte
+extrn _setup_application_state_090f:byte
+extrn _setup_application_state_0911:byte
+extrn _setup_application_state_0913:byte
+extrn _setup_application_state_0915:byte
+extrn _setup_application_state_0917:byte
+extrn _setup_application_state_0919:byte
+extrn _setup_application_state_091b:byte
+extrn _setup_application_state_091d:byte
+extrn _setup_application_state_091f:byte
+extrn _setup_application_state_0921:byte
+extrn _setup_application_state_0923:byte
+extrn _setup_application_state_0925:byte
+extrn _setup_application_state_0927:byte
+extrn _setup_resource_capacities:byte
+extrn _setup_application_state_092d:byte
+extrn _setup_application_state_0931:byte
+extrn _g_0935:byte
+extrn _setup_application_state_0939:byte
+extrn _g_093d:byte
+extrn _setup_application_state_0941:byte
+extrn _g_0945:byte
+extrn _setup_application_state_0949:byte
+extrn _setup_application_state_094d:byte
+extrn _setup_application_state_0951:byte
+extrn _setup_application_state_0955:byte
+extrn _setup_application_state_0959:byte
+extrn _setup_application_state_095d:byte
+extrn _setup_application_state_0961:byte
+extrn _setup_application_state_0965:byte
+extrn _setup_application_state_0969:byte
+extrn _setup_application_state_096d:byte
+extrn _setup_application_state_0971:byte
+extrn _setup_application_state_0975:byte
+extrn _setup_application_state_0979:byte
+extrn _setup_application_state_097d:byte
+extrn _setup_application_state_0981:byte
+extrn _setup_application_state_0985:byte
+extrn _setup_application_state_0989:byte
+extrn _setup_application_state_098d:byte
+extrn _setup_application_state_0991:byte
+extrn _setup_application_state_0995:byte
+extrn _setup_application_state_0999:byte
+extrn _setup_application_state_099d:byte
+extrn _setup_application_state_09a1:byte
+extrn _setup_application_state_09a5:byte
+extrn _setup_application_state_09a9:byte
+extrn _setup_geometry_prompt_callback:byte
+extrn _setup_geometry_background:byte
+extrn _setup_geometry_foreground:byte
+extrn _setup_error_window_index:byte
+extrn _setup_geometry_window_index:byte
+extrn _setup_font_rows:byte
+extrn _setup_font_columns:byte
+extrn _setup_font_pixels:byte
+extrn _setup_application_pointer_09bb:byte
+extrn _setup_application_word_09bf:byte
+extrn _setup_application_word_09c1:byte
+extrn _setup_application_pointer_09c3:byte
+extrn _setup_application_pointer_09c7:byte
+extrn _setup_application_state_09cb:byte
+extrn _setup_ui_language_codes:byte
+extrn _setup_driver_selected_b:byte
+extrn _setup_driver_selected_a:byte
+extrn _setup_driver_selected_sample:byte
+extrn _setup_application_pad_09e7:byte
+extrn _setup_graphics_colors2:byte
+extrn _setup_graphics_colors4:byte
+extrn _setup_graphics_driver_names:byte
+extrn _setup_application_state_0a0c:byte
+extrn _setup_application_state_0a10:byte
+extrn _setup_application_state_0a14:byte
+extrn _setup_application_state_0a18:byte
+extrn _setup_application_state_0a1c:byte
+extrn _setup_application_state_0a20:byte
+extrn _setup_application_text_0a24:byte
+extrn _setup_application_text_0a2c:byte
+extrn _setup_application_text_0a34:byte
+extrn _setup_application_text_0a3c:byte
+extrn _setup_application_text_0a44:byte
+extrn _setup_application_text_0a4c:byte
+extrn _setup_application_text_0a54:byte
+extrn _setup_graphics_capacity_error:byte
+extrn _setup_application_text_0a5c:byte
+extrn _setup_application_pad_0a79:byte
+extrn _setup_driver_handle_a:byte
+extrn _setup_app_driver_state_a:byte
+extrn _setup_driver_name_a:byte
+extrn _setup_driver_entry_a:byte
+extrn _setup_driver_auxiliary_a:byte
+extrn _setup_driver_bank:byte
+extrn _setup_driver_bank_name_a:byte
+extrn _setup_driver_bank_owner_a:byte
+extrn _setup_driver_bank_flags_a:byte
+extrn _setup_driver_timer_a:byte
+extrn _setup_driver_choice_flags_a:byte
+extrn _setup_driver_slot_index:byte
+extrn _setup_driver_slots:byte
+extrn _setup_driver_handle_b:byte
+extrn _setup_app_driver_state_b:byte
+extrn _setup_driver_name_b:byte
+extrn _setup_driver_tag_b:byte
+extrn _setup_driver_entry_b:byte
+extrn _setup_driver_auxiliary_b:byte
+extrn _setup_driver_bank_b:byte
+extrn _setup_driver_bank_name_b:byte
+extrn _setup_driver_bank_owner_b:byte
+extrn _setup_driver_bank_flags_b:byte
+extrn _setup_driver_timer_b:byte
+extrn _setup_driver_choice_flags_b:byte
+extrn _setup_driver_sequence_b:byte
+extrn _setup_driver_sequence_buffer_b:byte
+extrn _setup_driver_secondary_sequence:byte
+extrn _setup_driver_sample_handle:byte
+extrn _setup_application_state_0aee:byte
+extrn _setup_application_state_0af0:byte
+extrn _setup_application_state_0af2:byte
+extrn _setup_application_state_0af4:byte
+extrn _setup_application_state_0af6:byte
+extrn _setup_application_state_0af8:byte
+extrn _setup_application_state_0afa:byte
+extrn _setup_application_state_0afc:byte
+extrn _setup_application_state_0afe:byte
+extrn _setup_application_state_0b00:byte
+extrn _setup_driver_sample_buffer:byte
+extrn _setup_application_state_0b06:byte
+extrn _setup_application_state_0b08:byte
+extrn _setup_application_state_0b0a:byte
+extrn _setup_application_state_0b0c:byte
+extrn _setup_driver_sample_owned:byte
+extrn _setup_application_state_0b10:byte
+extrn _setup_driver_priority:byte
+extrn _setup_driver_timer:byte
+extrn _setup_driver_record_default:byte
+extrn _setup_application_state_0b18:byte
+extrn _setup_application_state_0b1a:byte
+extrn _setup_driver_record_all:byte
+extrn _setup_application_state_0b1e:byte
+extrn _setup_application_state_0b20:byte
+extrn _setup_driver_sample_names:byte
+extrn _setup_application_state_0b24:byte
+extrn _setup_application_state_0b26:byte
+extrn _setup_application_state_0b2a:byte
+extrn _setup_application_state_0b2e:byte
+extrn _setup_application_state_0b32:byte
+extrn _setup_application_state_0b36:byte
+extrn _setup_application_state_0b3a:byte
+extrn _setup_driver_choices_b:byte
+extrn _setup_application_state_0b42:byte
+extrn _setup_application_state_0b46:byte
+extrn _setup_application_state_0b48:byte
+extrn _setup_application_state_0b4a:byte
+extrn _setup_application_state_0b4e:byte
+extrn _setup_application_state_0b52:byte
+extrn _setup_application_state_0b54:byte
+extrn _setup_application_state_0b56:byte
+extrn _setup_application_state_0b5a:byte
+extrn _setup_application_state_0b5e:byte
+extrn _setup_application_state_0b60:byte
+extrn _setup_application_state_0b62:byte
+extrn _setup_application_state_0b66:byte
+extrn _setup_application_state_0b6a:byte
+extrn _setup_application_state_0b6c:byte
+extrn _setup_application_state_0b6e:byte
+extrn _setup_application_state_0b72:byte
+extrn _setup_application_state_0b76:byte
+extrn _setup_application_state_0b78:byte
+extrn _setup_application_state_0b7a:byte
+extrn _setup_application_state_0b7e:byte
+extrn _setup_application_state_0b82:byte
+extrn _setup_application_state_0b84:byte
+extrn _setup_application_state_0b86:byte
+extrn _setup_application_state_0b8a:byte
+extrn _setup_application_state_0b8e:byte
+extrn _setup_application_state_0b90:byte
+extrn _setup_application_state_0b92:byte
+extrn _setup_application_state_0b96:byte
+extrn _setup_application_state_0b9a:byte
+extrn _setup_application_state_0b9c:byte
+extrn _setup_application_state_0b9e:byte
+extrn _setup_application_state_0ba2:byte
+extrn _setup_application_state_0ba6:byte
+extrn _setup_application_state_0ba8:byte
+extrn _setup_application_state_0baa:byte
+extrn _setup_application_state_0bae:byte
+extrn _setup_application_state_0bb2:byte
+extrn _setup_application_state_0bb4:byte
+extrn _setup_application_state_0bb6:byte
+extrn _setup_application_state_0bba:byte
+extrn _setup_application_state_0bbe:byte
+extrn _setup_application_state_0bc0:byte
+extrn _setup_application_state_0bc2:byte
+extrn _setup_application_state_0bc6:byte
+extrn _setup_application_state_0bca:byte
+extrn _setup_application_state_0bcc:byte
+extrn _setup_application_state_0bce:byte
+extrn _setup_application_state_0bd2:byte
+extrn _setup_application_state_0bd6:byte
+extrn _setup_application_state_0bd8:byte
+extrn _setup_application_state_0bda:byte
+extrn _setup_application_state_0bde:byte
+extrn _setup_application_state_0be2:byte
+extrn _setup_application_state_0be4:byte
+extrn _setup_driver_choices_a:byte
+extrn _setup_application_state_0bea:byte
+extrn _setup_application_state_0bee:byte
+extrn _setup_application_state_0bf0:byte
+extrn _setup_application_state_0bf2:byte
+extrn _setup_application_state_0bf6:byte
+extrn _setup_application_state_0bfa:byte
+extrn _setup_application_state_0bfc:byte
+extrn _setup_application_state_0bfe:byte
+extrn _setup_application_state_0c02:byte
+extrn _setup_application_state_0c06:byte
+extrn _setup_application_state_0c08:byte
+extrn _setup_application_state_0c0a:byte
+extrn _setup_application_state_0c0e:byte
+extrn _setup_application_state_0c12:byte
+extrn _setup_application_state_0c14:byte
+extrn _setup_application_state_0c16:byte
+extrn _setup_application_state_0c1a:byte
+extrn _setup_application_state_0c1e:byte
+extrn _setup_application_state_0c20:byte
+extrn _setup_application_state_0c22:byte
+extrn _setup_application_state_0c26:byte
+extrn _setup_application_state_0c2a:byte
+extrn _setup_application_state_0c2c:byte
+extrn _setup_application_state_0c2e:byte
+extrn _setup_application_state_0c32:byte
+extrn _setup_application_state_0c36:byte
+extrn _setup_application_state_0c38:byte
+extrn _setup_application_state_0c3a:byte
+extrn _setup_application_state_0c3e:byte
+extrn _setup_application_state_0c42:byte
+extrn _setup_application_state_0c44:byte
+extrn _setup_application_state_0c46:byte
+extrn _setup_application_state_0c4a:byte
+extrn _setup_application_state_0c4e:byte
+extrn _setup_application_state_0c50:byte
+extrn _setup_application_state_0c52:byte
+extrn _setup_application_state_0c56:byte
+extrn _setup_application_state_0c5a:byte
+extrn _setup_application_state_0c5c:byte
+extrn _setup_application_state_0c5e:byte
+extrn _setup_application_state_0c62:byte
+extrn _setup_application_state_0c66:byte
+extrn _setup_application_state_0c68:byte
+extrn _setup_application_state_0c6a:byte
+extrn _setup_application_state_0c6e:byte
+extrn _setup_application_state_0c72:byte
+extrn _setup_application_state_0c74:byte
+extrn _setup_application_state_0c76:byte
+extrn _setup_application_state_0c7a:byte
+extrn _setup_application_state_0c7e:byte
+extrn _setup_application_state_0c80:byte
+extrn _setup_application_state_0c82:byte
+extrn _setup_application_state_0c86:byte
+extrn _setup_application_state_0c8a:byte
+extrn _setup_application_state_0c8c:byte
+extrn _setup_driver_callback_sequence:byte
+extrn _setup_driver_size_format:byte
+extrn _setup_application_text_0c90:byte
+extrn _setup_driver_extension:byte
+extrn _setup_application_text_0ca1:byte
+extrn _setup_driver_filename_sbdig:byte
+extrn _setup_application_text_0ca6:byte
+extrn _setup_driver_filename_sbpdig:byte
+extrn _setup_application_text_0cb0:byte
+extrn _setup_application_text_0cbb:byte
+extrn _setup_application_text_0cc6:byte
+extrn _setup_application_text_0cd1:byte
+extrn _setup_application_text_0cdc:byte
+extrn _setup_driver_filename_alfx:byte
+extrn _setup_application_text_0ce6:byte
+extrn _setup_driver_tag_adl:byte
+extrn _setup_application_text_0cef:byte
+extrn _setup_application_text_0cf3:byte
+extrn _setup_application_text_0cff:byte
+extrn _setup_application_text_0d03:byte
+extrn _setup_application_text_0d0e:byte
+extrn _setup_application_text_0d18:byte
+extrn _setup_application_text_0d1c:byte
+extrn _setup_driver_tag_xmi:byte
+extrn _setup_application_text_0d28:byte
+extrn _setup_application_text_0d2c:byte
+extrn _setup_application_text_0d30:byte
+extrn _setup_application_text_0d3a:byte
+extrn _setup_application_text_0d45:byte
+extrn _setup_application_text_0d4f:byte
+extrn _setup_application_text_0d58:byte
+extrn _setup_application_text_0d63:byte
+extrn _setup_driver_tag_snd:byte
+extrn _setup_application_text_0d6e:byte
+extrn _setup_driver_env_blaster:byte
+extrn _setup_application_text_0d72:byte
+extrn _setup_driver_dot:byte
+extrn _setup_application_text_0d7a:byte
+extrn _setup_driver_xmi_suffix:byte
+extrn _setup_application_text_0d7c:byte
+extrn _setup_driver_default_prefix:byte
+extrn _setup_application_text_0d81:byte
+extrn _setup_driver_alfx_prefix:byte
+extrn _setup_application_text_0d8a:byte
+extrn _setup_application_pad_0d8f:byte
+extrn _setup_application_state_0d90:byte
+extrn _setup_application_state_0d94:byte
+extrn _setup_error_backing:byte
+extrn _setup_application_text_0d9c:byte
+extrn _setup_application_text_0d9f:byte
+extrn _setup_cleanup_file_flag:byte
+extrn _setup_error_exit_flag:byte
+extrn _setup_engine_vector_patch:byte
+extrn _setup_engine_slash_init:byte
+extrn _setup_application_text_0dac:byte
+extrn _setup_engine_slash_handler:byte
+extrn _setup_application_text_0dae:byte
+extrn _setup_cleanup_original_mode:byte
+extrn _setup_bios_mode_default:byte
+extrn _setup_bios_mode_table:byte
+extrn _setup_application_state_0dc4:byte
+extrn _setup_geometry_lines:byte
+extrn _setup_geometry_wrapped:byte
+extrn _setup_geometry_prompt_length:byte
+extrn _setup_geometry_prompt_a:byte
+extrn _setup_geometry_prompt_b:byte
+extrn _setup_geometry_default_prompt:byte
+extrn _setup_geometry_decimal_format:byte
+extrn _setup_application_pad_0dd9:byte
+extrn _setup_text_first:byte
+extrn _setup_text_second:byte
+extrn _setup_sprite_scratch:byte
+extrn _setup_sprite_scratch_segment:byte
+extrn _setup_sprite_scratch_capacity:byte
+extrn _setup_raster_lookup_a:byte
+extrn _setup_raster_lookup_b:byte
+_DATA segment byte public 'DATA'
+_DATA ends
+DGROUP group _DATA
+_DATA segment byte public 'DATA'
+org 0
+public _setup_graphics_driver_state
+_setup_graphics_driver_state label byte
+org 0
+public _setup_app_graphics_linkage
+_setup_app_graphics_linkage label byte
+org 4
+public _setup_application_state_0e78
+_setup_application_state_0e78 label byte
+org 8
+public _setup_application_state_0e7c
+_setup_application_state_0e7c label byte
+org 12
+public _setup_app_graphics_allocate
+_setup_app_graphics_allocate label byte
+org 16
+public _setup_app_graphics_release
+_setup_app_graphics_release label byte
+org 20
+public _setup_app_mouse_buffer_get
+_setup_app_mouse_buffer_get label byte
+org 24
+public _setup_app_mouse_buffer_set
+_setup_app_mouse_buffer_set label byte
+org 28
+public _setup_application_state_0e90
+_setup_application_state_0e90 label byte
+org 32
+public _setup_application_state_0e94
+_setup_application_state_0e94 label byte
+org 36
+public _setup_cursor_restore
+_setup_cursor_restore label byte
+org 36
+public _setup_error_restore
+_setup_error_restore label byte
+org 40
+public _setup_application_state_0e9c
+_setup_application_state_0e9c label byte
+org 44
+public _setup_application_state_0ea0
+_setup_application_state_0ea0 label byte
+org 48
+public _setup_application_state_0ea4
+_setup_application_state_0ea4 label byte
+org 52
+public _setup_blit_callback
+_setup_blit_callback label byte
+org 56
+public _setup_graphics_driver_initialize
+_setup_graphics_driver_initialize label byte
+org 60
+public _setup_application_state_0eb0
+_setup_application_state_0eb0 label byte
+org 64
+public _setup_application_state_0eb4
+_setup_application_state_0eb4 label byte
+org 68
+public _setup_font_glyph_callback
+_setup_font_glyph_callback label byte
+org 68
+public _setup_application_state_0eb8
+_setup_application_state_0eb8 label byte
+org 72
+public _setup_font_callback
+_setup_font_callback label byte
+org 76
+public _setup_border_line
+_setup_border_line label byte
+org 80
+public _setup_application_state_0ec4
+_setup_application_state_0ec4 label byte
+org 84
+public _setup_application_state_0ec8
+_setup_application_state_0ec8 label byte
+org 88
+public _setup_application_state_0ecc
+_setup_application_state_0ecc label byte
+org 92
+public _setup_application_state_0ed0
+_setup_application_state_0ed0 label byte
+org 96
+public _setup_geometry_fill
+_setup_geometry_fill label byte
+org 100
+public _setup_application_state_0ed8
+_setup_application_state_0ed8 label byte
+org 104
+public _setup_application_state_0edc
+_setup_application_state_0edc label byte
+org 108
+public _setup_application_state_0ee0
+_setup_application_state_0ee0 label byte
+org 112
+public _setup_application_state_0ee4
+_setup_application_state_0ee4 label byte
+org 116
+public _setup_application_state_0ee8
+_setup_application_state_0ee8 label byte
+org 120
+public _setup_application_state_0eec
+_setup_application_state_0eec label byte
+org 124
+public _setup_application_state_0ef0
+_setup_application_state_0ef0 label byte
+org 128
+public _setup_application_state_0ef4
+_setup_application_state_0ef4 label byte
+org 132
+public _setup_application_state_0ef8
+_setup_application_state_0ef8 label byte
+org 136
+public _setup_application_state_0efc
+_setup_application_state_0efc label byte
+org 140
+public _setup_application_state_0f00
+_setup_application_state_0f00 label byte
+org 144
+public _setup_application_state_0f04
+_setup_application_state_0f04 label byte
+org 148
+public _setup_application_state_0f08
+_setup_application_state_0f08 label byte
+org 152
+public _setup_application_state_0f0c
+_setup_application_state_0f0c label byte
+org 156
+public _setup_cursor_commit
+_setup_cursor_commit label byte
+org 156
+public _setup_mouse_page_callback
+_setup_mouse_page_callback label byte
+org 160
+public _setup_application_state_0f14
+_setup_application_state_0f14 label byte
+org 164
+public _setup_application_state_0f18
+_setup_application_state_0f18 label byte
+org 168
+public _setup_application_state_0f1c
+_setup_application_state_0f1c label byte
+org 172
+public _setup_cursor_select
+_setup_cursor_select label byte
+org 172
+public _setup_mouse_position_callback
+_setup_mouse_position_callback label byte
+org 176
+public _setup_application_state_0f24
+_setup_application_state_0f24 label byte
+org 180
+public _setup_application_state_0f28
+_setup_application_state_0f28 label byte
+org 184
+public _setup_cursor_save
+_setup_cursor_save label byte
+org 184
+public _setup_error_save
+_setup_error_save label byte
+org 188
+public _setup_application_state_0f30
+_setup_application_state_0f30 label byte
+org 192
+public _setup_application_state_0f34
+_setup_application_state_0f34 label byte
+org 196
+public _setup_application_state_0f38
+_setup_application_state_0f38 label byte
+org 200
+public _setup_palette_callback16
+_setup_palette_callback16 label byte
+org 204
+public _setup_application_state_0f40
+_setup_application_state_0f40 label byte
+org 208
+public _setup_application_state_0f44
+_setup_application_state_0f44 label byte
+org 212
+public _setup_application_state_0f48
+_setup_application_state_0f48 label byte
+org 216
+public _setup_application_state_0f4c
+_setup_application_state_0f4c label byte
+org 220
+public _setup_error_backing_size
+_setup_error_backing_size label byte
+org 224
+public _setup_application_state_0f54
+_setup_application_state_0f54 label byte
+org 228
+public _setup_sprite_scan_offsets
+_setup_sprite_scan_offsets label byte
+org 232
+public _setup_input_debug_a
+_setup_input_debug_a label byte
+org 232
+public _setup_driver_enabled_a
+_setup_driver_enabled_a label byte
+org 234
+public _setup_input_debug_b
+_setup_input_debug_b label byte
+org 234
+public _setup_driver_enabled_b
+_setup_driver_enabled_b label byte
+org 236
+public _setup_input_flags
+_setup_input_flags label byte
+org 238
+public _setup_recording_mode
+_setup_recording_mode label byte
+org 239
+public _setup_recording_file
+_setup_recording_file label byte
+org 241
+public _setup_recording_command
+_setup_recording_command label byte
+org 243
+public _setup_recording_parameter
+_setup_recording_parameter label byte
+org 245
+public _setup_recording_x
+_setup_recording_x label byte
+org 247
+public _setup_recording_y
+_setup_recording_y label byte
+org 249
+public _setup_recording_pending
+_setup_recording_pending label byte
+org 251
+public _setup_application_state_0f6f
+_setup_application_state_0f6f label byte
+org 252
+public _setup_sprite_encoded_size
+_setup_sprite_encoded_size label byte
+org 254
+public _setup_console_border_characters
+_setup_console_border_characters label byte
+org 286
+public _setup_console_border_steps
+_setup_console_border_steps label byte
+org 313
+public _setup_application_pad_0fad
+_setup_application_pad_0fad label byte
+org 314
+public _setup_cursor_lock
+_setup_cursor_lock label byte
+org 314
+public _setup_input_mouse_hidden
+_setup_input_mouse_hidden label byte
+org 316
+public _setup_recording_input_x
+_setup_recording_input_x label byte
+org 318
+public _setup_recording_input_y
+_setup_recording_input_y label byte
+org 320
+public _setup_input_click_x
+_setup_input_click_x label byte
+org 320
+public _setup_application_state_0fb4
+_setup_application_state_0fb4 label byte
+org 322
+public _setup_input_click_y
+_setup_input_click_y label byte
+org 322
+public _setup_application_state_0fb6
+_setup_application_state_0fb6 label byte
+org 324
+public _setup_mouse_scale_mode
+_setup_mouse_scale_mode label byte
+org 324
+public _setup_mouse_x_doubled
+_setup_mouse_x_doubled label byte
+org 326
+public _setup_cursor_hide_count
+_setup_cursor_hide_count label byte
+org 326
+public _setup_mouse_hide_depth
+_setup_mouse_hide_depth label byte
+org 328
+public _setup_mouse_left
+_setup_mouse_left label byte
+org 328
+public _setup_application_state_0fbc
+_setup_application_state_0fbc label byte
+org 330
+public _setup_mouse_right
+_setup_mouse_right label byte
+org 330
+public _setup_mouse_x_max
+_setup_mouse_x_max label byte
+org 332
+public _setup_mouse_top
+_setup_mouse_top label byte
+org 332
+public _setup_application_state_0fc0
+_setup_application_state_0fc0 label byte
+org 334
+public _setup_mouse_bottom
+_setup_mouse_bottom label byte
+org 334
+public _setup_mouse_y_max
+_setup_mouse_y_max label byte
+org 336
+public _setup_cursor_height
+_setup_cursor_height label byte
+org 338
+public _setup_cursor_width
+_setup_cursor_width label byte
+org 340
+public _setup_cursor_hot_x
+_setup_cursor_hot_x label byte
+org 342
+public _setup_cursor_hot_y
+_setup_cursor_hot_y label byte
+org 344
+public _setup_mouse_drawn_x
+_setup_mouse_drawn_x label byte
+org 344
+public _setup_mouse_last_x
+_setup_mouse_last_x label byte
+org 346
+public _setup_mouse_drawn_y
+_setup_mouse_drawn_y label byte
+org 346
+public _setup_mouse_last_y
+_setup_mouse_last_y label byte
+org 348
+public _setup_cursor_update_flags
+_setup_cursor_update_flags label byte
+org 348
+public _setup_mouse_region_flags
+_setup_mouse_region_flags label byte
+org 350
+public _setup_cursor_update_left
+_setup_cursor_update_left label byte
+org 350
+public _setup_mouse_region_left
+_setup_mouse_region_left label byte
+org 352
+public _setup_cursor_update_top
+_setup_cursor_update_top label byte
+org 352
+public _setup_mouse_region_top
+_setup_mouse_region_top label byte
+org 354
+public _setup_cursor_update_right
+_setup_cursor_update_right label byte
+org 354
+public _setup_mouse_region_right
+_setup_mouse_region_right label byte
+org 356
+public _setup_cursor_update_bottom
+_setup_cursor_update_bottom label byte
+org 356
+public _setup_mouse_region_bottom
+_setup_mouse_region_bottom label byte
+org 358
+public _setup_cursor_save_buffer
+_setup_cursor_save_buffer label byte
+org 362
+public _setup_cursor_sprite
+_setup_cursor_sprite label byte
+org 366
+public _setup_cursor_page
+_setup_cursor_page label byte
+org 366
+public _setup_mouse_callback_buffer
+_setup_mouse_callback_buffer label byte
+org 368
+public _setup_mouse_callback_buffer_segment
+_setup_mouse_callback_buffer_segment label byte
+org 370
+public _setup_overlay_input_flag
+_setup_overlay_input_flag label byte
+org 371
+public _setup_overlay_loaded_flag
+_setup_overlay_loaded_flag label byte
+org 372
+public _setup_mouse_lock
+_setup_mouse_lock label byte
+org 373
+public _setup_recording_input_flag
+_setup_recording_input_flag label byte
+org 374
+public _setup_cursor_saved_x
+_setup_cursor_saved_x label byte
+org 376
+public _setup_cursor_saved_y
+_setup_cursor_saved_y label byte
+org 378
+public _setup_cursor_saved_width
+_setup_cursor_saved_width label byte
+org 380
+public _setup_cursor_saved_height
+_setup_cursor_saved_height label byte
+org 382
+public _setup_palette_current
+_setup_palette_current label byte
+org 1150
+public _setup_app_palette_tail_words
+_setup_app_palette_tail_words label byte
+org 1918
+public _setup_recording_seed_b
+_setup_recording_seed_b label byte
+org 1920
+public _setup_recording_seed_a
+_setup_recording_seed_a label byte
+org 1922
+public _setup_clock_short_ticks
+_setup_clock_short_ticks label byte
+org 1922
+public _setup_recording_reset
+_setup_recording_reset label byte
+org 1924
+public _setup_palette_ticks
+_setup_palette_ticks label byte
+org 1928
+public _setup_clock_phase_a
+_setup_clock_phase_a label byte
+org 1928
+public _setup_application_timer_word_15fc
+_setup_application_timer_word_15fc label byte
+org 1930
+public _setup_application_timer_word_15fe
+_setup_application_timer_word_15fe label byte
+org 1932
+public _setup_clock_phase_b
+_setup_clock_phase_b label byte
+org 1932
+public _setup_application_timer_long_1600
+_setup_application_timer_long_1600 label byte
+org 1936
+public _setup_timer_countdown
+_setup_timer_countdown label byte
+org 1940
+public _setup_clock_flags
+_setup_clock_flags label byte
+org 1940
+public _setup_application_timer_word_1608
+_setup_application_timer_word_1608 label byte
+org 28
+    dd 0
+org 32
+    dd 0
+org 36
+    dd 0
+org 40
+    dd 0
+org 44
+    dd 0
+org 48
+    dd 0
+org 52
+    dd 0
+org 56
+    dd 0
+org 60
+    dd 0
+org 64
+    dd 0
+org 68
+    dd 0
+org 72
+    dd 0
+org 76
+    dd 0
+org 80
+    dd 0
+org 84
+    dd 0
+org 88
+    dd 0
+org 92
+    dd 0
+org 96
+    dd 0
+org 100
+    dd 0
+org 104
+    dd 0
+org 108
+    dd 0
+org 112
+    dd 0
+org 116
+    dd 0
+org 120
+    dd 0
+org 124
+    dd 0
+org 128
+    dd 0
+org 132
+    dd 0
+org 136
+    dd 0
+org 140
+    dd 0
+org 144
+    dd 0
+org 148
+    dd 0
+org 152
+    dd 0
+org 156
+    dd 0
+org 160
+    dd 0
+org 164
+    dd 0
+org 168
+    dd 0
+org 172
+    dd 0
+org 176
+    dd 0
+org 180
+    dd 0
+org 184
+    dd 0
+org 188
+    dd 0
+org 192
+    dd 0
+org 196
+    dd 0
+org 200
+    dd 0
+org 204
+    dd 0
+org 208
+    dd 0
+org 212
+    dd 0
+org 216
+    dd 0
+org 220
+    dd 0
+org 224
+    dd 0
+org 228
+    dd 0
+org 232
+    dw 1
+org 234
+    dw 1
+org 236
+    dw 17
+org 238
+    db 0
+org 239
+    dw 65535
+org 241
+    dw 0
+org 243
+    dw 0
+org 245
+    dw 0
+org 247
+    dw 0
+org 249
+    dw 0
+org 251
+    db 0
+org 252
+    dw 0
+org 254
+db 0dah,0c4h,0bfh,0b3h,0d9h,0c4h,0c0h,0b3h
+org 262
+    db 0d5h,0cdh,0b8h,0b3h,0beh,0cdh,0d4h,0b3h
+org 270
+    db 0d6h,0c4h,0b7h,0bah,0bdh,0c4h,0d3h,0bah
+org 278
+    db 0c9h,0cdh,0bbh,0bah,0bch,0cdh,0c8h,0bah
+org 286
+db 1,0,0,1,0,1,0,1,0,0,1,2
+org 298
+    db -1,0,0,-1,0,1,0,-1,0,0,-1,2,0,0,-1
+org 313
+    db 0 ; observed one-byte alignment
+org 314
+    dw 0
+org 316
+    dw 0
+org 318
+    dw 0
+org 320
+    dw 0
+org 322
+    dw 0
+org 324
+    dw 0
+org 326
+    dw 0
+org 328
+    dw 0
+org 330
+    dw 0
+org 332
+    dw 0
+org 334
+    dw 0
+org 336
+    dw 0
+org 338
+    dw 0
+org 340
+    dw 0
+org 342
+    dw 0
+org 344
+    dw 0
+org 346
+    dw 0
+org 348
+    dw 0
+org 350
+    dw 0
+org 352
+    dw 0
+org 354
+    dw 0
+org 356
+    dw 0
+org 358
+    dd 0
+org 362
+    dd 0
+org 366
+    dw 0
+org 368
+    dw 0
+org 370
+    db 0
+org 371
+    db 0
+org 372
+    db 1
+org 373
+    db 0
+org 374
+    dw 0
+org 376
+    dw 0
+org 378
+    dw 0
+org 380
+    dw 0
+org 382
+        dw 255
+org 384
+        dw 255
+org 386
+        dw 255
+org 388
+        dw 255
+org 390
+        dw 255
+org 392
+        dw 255
+org 394
+        dw 255
+org 396
+        dw 255
+org 398
+        dw 255
+org 400
+        dw 255
+org 402
+        dw 255
+org 404
+        dw 255
+org 406
+        dw 255
+org 408
+        dw 255
+org 410
+        dw 255
+org 412
+        dw 255
+org 414
+        dw 255
+org 416
+        dw 255
+org 418
+        dw 255
+org 420
+        dw 255
+org 422
+        dw 255
+org 424
+        dw 255
+org 426
+        dw 255
+org 428
+        dw 255
+org 430
+        dw 255
+org 432
+        dw 255
+org 434
+        dw 255
+org 436
+        dw 255
+org 438
+        dw 255
+org 440
+        dw 255
+org 442
+        dw 255
+org 444
+        dw 255
+org 446
+        dw 255
+org 448
+        dw 255
+org 450
+        dw 255
+org 452
+        dw 255
+org 454
+        dw 255
+org 456
+        dw 255
+org 458
+        dw 255
+org 460
+        dw 255
+org 462
+        dw 255
+org 464
+        dw 255
+org 466
+        dw 255
+org 468
+        dw 255
+org 470
+        dw 255
+org 472
+        dw 255
+org 474
+        dw 255
+org 476
+        dw 255
+org 478
+        dw 255
+org 480
+        dw 255
+org 482
+        dw 255
+org 484
+        dw 255
+org 486
+        dw 255
+org 488
+        dw 255
+org 490
+        dw 255
+org 492
+        dw 255
+org 494
+        dw 255
+org 496
+        dw 255
+org 498
+        dw 255
+org 500
+        dw 255
+org 502
+        dw 255
+org 504
+        dw 255
+org 506
+        dw 255
+org 508
+        dw 255
+org 510
+        dw 255
+org 512
+        dw 255
+org 514
+        dw 255
+org 516
+        dw 255
+org 518
+        dw 255
+org 520
+        dw 255
+org 522
+        dw 255
+org 524
+        dw 255
+org 526
+        dw 255
+org 528
+        dw 255
+org 530
+        dw 255
+org 532
+        dw 255
+org 534
+        dw 255
+org 536
+        dw 255
+org 538
+        dw 255
+org 540
+        dw 255
+org 542
+        dw 255
+org 544
+        dw 255
+org 546
+        dw 255
+org 548
+        dw 255
+org 550
+        dw 255
+org 552
+        dw 255
+org 554
+        dw 255
+org 556
+        dw 255
+org 558
+        dw 255
+org 560
+        dw 255
+org 562
+        dw 255
+org 564
+        dw 255
+org 566
+        dw 255
+org 568
+        dw 255
+org 570
+        dw 255
+org 572
+        dw 255
+org 574
+        dw 255
+org 576
+        dw 255
+org 578
+        dw 255
+org 580
+        dw 255
+org 582
+        dw 255
+org 584
+        dw 255
+org 586
+        dw 255
+org 588
+        dw 255
+org 590
+        dw 255
+org 592
+        dw 255
+org 594
+        dw 255
+org 596
+        dw 255
+org 598
+        dw 255
+org 600
+        dw 255
+org 602
+        dw 255
+org 604
+        dw 255
+org 606
+        dw 255
+org 608
+        dw 255
+org 610
+        dw 255
+org 612
+        dw 255
+org 614
+        dw 255
+org 616
+        dw 255
+org 618
+        dw 255
+org 620
+        dw 255
+org 622
+        dw 255
+org 624
+        dw 255
+org 626
+        dw 255
+org 628
+        dw 255
+org 630
+        dw 255
+org 632
+        dw 255
+org 634
+        dw 255
+org 636
+        dw 255
+org 638
+        dw 255
+org 640
+        dw 255
+org 642
+        dw 255
+org 644
+        dw 255
+org 646
+        dw 255
+org 648
+        dw 255
+org 650
+        dw 255
+org 652
+        dw 255
+org 654
+        dw 255
+org 656
+        dw 255
+org 658
+        dw 255
+org 660
+        dw 255
+org 662
+        dw 255
+org 664
+        dw 255
+org 666
+        dw 255
+org 668
+        dw 255
+org 670
+        dw 255
+org 672
+        dw 255
+org 674
+        dw 255
+org 676
+        dw 255
+org 678
+        dw 255
+org 680
+        dw 255
+org 682
+        dw 255
+org 684
+        dw 255
+org 686
+        dw 255
+org 688
+        dw 255
+org 690
+        dw 255
+org 692
+        dw 255
+org 694
+        dw 255
+org 696
+        dw 255
+org 698
+        dw 255
+org 700
+        dw 255
+org 702
+        dw 255
+org 704
+        dw 255
+org 706
+        dw 255
+org 708
+        dw 255
+org 710
+        dw 255
+org 712
+        dw 255
+org 714
+        dw 255
+org 716
+        dw 255
+org 718
+        dw 255
+org 720
+        dw 255
+org 722
+        dw 255
+org 724
+        dw 255
+org 726
+        dw 255
+org 728
+        dw 255
+org 730
+        dw 255
+org 732
+        dw 255
+org 734
+        dw 255
+org 736
+        dw 255
+org 738
+        dw 255
+org 740
+        dw 255
+org 742
+        dw 255
+org 744
+        dw 255
+org 746
+        dw 255
+org 748
+        dw 255
+org 750
+        dw 255
+org 752
+        dw 255
+org 754
+        dw 255
+org 756
+        dw 255
+org 758
+        dw 255
+org 760
+        dw 255
+org 762
+        dw 255
+org 764
+        dw 255
+org 766
+        dw 255
+org 768
+        dw 255
+org 770
+        dw 255
+org 772
+        dw 255
+org 774
+        dw 255
+org 776
+        dw 255
+org 778
+        dw 255
+org 780
+        dw 255
+org 782
+        dw 255
+org 784
+        dw 255
+org 786
+        dw 255
+org 788
+        dw 255
+org 790
+        dw 255
+org 792
+        dw 255
+org 794
+        dw 255
+org 796
+        dw 255
+org 798
+        dw 255
+org 800
+        dw 255
+org 802
+        dw 255
+org 804
+        dw 255
+org 806
+        dw 255
+org 808
+        dw 255
+org 810
+        dw 255
+org 812
+        dw 255
+org 814
+        dw 255
+org 816
+        dw 255
+org 818
+        dw 255
+org 820
+        dw 255
+org 822
+        dw 255
+org 824
+        dw 255
+org 826
+        dw 255
+org 828
+        dw 255
+org 830
+        dw 255
+org 832
+        dw 255
+org 834
+        dw 255
+org 836
+        dw 255
+org 838
+        dw 255
+org 840
+        dw 255
+org 842
+        dw 255
+org 844
+        dw 255
+org 846
+        dw 255
+org 848
+        dw 255
+org 850
+        dw 255
+org 852
+        dw 255
+org 854
+        dw 255
+org 856
+        dw 255
+org 858
+        dw 255
+org 860
+        dw 255
+org 862
+        dw 255
+org 864
+        dw 255
+org 866
+        dw 255
+org 868
+        dw 255
+org 870
+        dw 255
+org 872
+        dw 255
+org 874
+        dw 255
+org 876
+        dw 255
+org 878
+        dw 255
+org 880
+        dw 255
+org 882
+        dw 255
+org 884
+        dw 255
+org 886
+        dw 255
+org 888
+        dw 255
+org 890
+        dw 255
+org 892
+        dw 255
+org 894
+        dw 255
+org 896
+        dw 255
+org 898
+        dw 255
+org 900
+        dw 255
+org 902
+        dw 255
+org 904
+        dw 255
+org 906
+        dw 255
+org 908
+        dw 255
+org 910
+        dw 255
+org 912
+        dw 255
+org 914
+        dw 255
+org 916
+        dw 255
+org 918
+        dw 255
+org 920
+        dw 255
+org 922
+        dw 255
+org 924
+        dw 255
+org 926
+        dw 255
+org 928
+        dw 255
+org 930
+        dw 255
+org 932
+        dw 255
+org 934
+        dw 255
+org 936
+        dw 255
+org 938
+        dw 255
+org 940
+        dw 255
+org 942
+        dw 255
+org 944
+        dw 255
+org 946
+        dw 255
+org 948
+        dw 255
+org 950
+        dw 255
+org 952
+        dw 255
+org 954
+        dw 255
+org 956
+        dw 255
+org 958
+        dw 255
+org 960
+        dw 255
+org 962
+        dw 255
+org 964
+        dw 255
+org 966
+        dw 255
+org 968
+        dw 255
+org 970
+        dw 255
+org 972
+        dw 255
+org 974
+        dw 255
+org 976
+        dw 255
+org 978
+        dw 255
+org 980
+        dw 255
+org 982
+        dw 255
+org 984
+        dw 255
+org 986
+        dw 255
+org 988
+        dw 255
+org 990
+        dw 255
+org 992
+        dw 255
+org 994
+        dw 255
+org 996
+        dw 255
+org 998
+        dw 255
+org 1000
+        dw 255
+org 1002
+        dw 255
+org 1004
+        dw 255
+org 1006
+        dw 255
+org 1008
+        dw 255
+org 1010
+        dw 255
+org 1012
+        dw 255
+org 1014
+        dw 255
+org 1016
+        dw 255
+org 1018
+        dw 255
+org 1020
+        dw 255
+org 1022
+        dw 255
+org 1024
+        dw 255
+org 1026
+        dw 255
+org 1028
+        dw 255
+org 1030
+        dw 255
+org 1032
+        dw 255
+org 1034
+        dw 255
+org 1036
+        dw 255
+org 1038
+        dw 255
+org 1040
+        dw 255
+org 1042
+        dw 255
+org 1044
+        dw 255
+org 1046
+        dw 255
+org 1048
+        dw 255
+org 1050
+        dw 255
+org 1052
+        dw 255
+org 1054
+        dw 255
+org 1056
+        dw 255
+org 1058
+        dw 255
+org 1060
+        dw 255
+org 1062
+        dw 255
+org 1064
+        dw 255
+org 1066
+        dw 255
+org 1068
+        dw 255
+org 1070
+        dw 255
+org 1072
+        dw 255
+org 1074
+        dw 255
+org 1076
+        dw 255
+org 1078
+        dw 255
+org 1080
+        dw 255
+org 1082
+        dw 255
+org 1084
+        dw 255
+org 1086
+        dw 255
+org 1088
+        dw 255
+org 1090
+        dw 255
+org 1092
+        dw 255
+org 1094
+        dw 255
+org 1096
+        dw 255
+org 1098
+        dw 255
+org 1100
+        dw 255
+org 1102
+        dw 255
+org 1104
+        dw 255
+org 1106
+        dw 255
+org 1108
+        dw 255
+org 1110
+        dw 255
+org 1112
+        dw 255
+org 1114
+        dw 255
+org 1116
+        dw 255
+org 1118
+        dw 255
+org 1120
+        dw 255
+org 1122
+        dw 255
+org 1124
+        dw 255
+org 1126
+        dw 255
+org 1128
+        dw 255
+org 1130
+        dw 255
+org 1132
+        dw 255
+org 1134
+        dw 255
+org 1136
+        dw 255
+org 1138
+        dw 255
+org 1140
+        dw 255
+org 1142
+        dw 255
+org 1144
+        dw 255
+org 1146
+        dw 255
+org 1148
+        dw 255
+org 1150
+        dw 255
+org 1152
+        dw 255
+org 1154
+        dw 255
+org 1156
+        dw 255
+org 1158
+        dw 255
+org 1160
+        dw 255
+org 1162
+        dw 255
+org 1164
+        dw 255
+org 1166
+        dw 255
+org 1168
+        dw 255
+org 1170
+        dw 255
+org 1172
+        dw 255
+org 1174
+        dw 255
+org 1176
+        dw 255
+org 1178
+        dw 255
+org 1180
+        dw 255
+org 1182
+        dw 255
+org 1184
+        dw 255
+org 1186
+        dw 255
+org 1188
+        dw 255
+org 1190
+        dw 255
+org 1192
+        dw 255
+org 1194
+        dw 255
+org 1196
+        dw 255
+org 1198
+        dw 255
+org 1200
+        dw 255
+org 1202
+        dw 255
+org 1204
+        dw 255
+org 1206
+        dw 255
+org 1208
+        dw 255
+org 1210
+        dw 255
+org 1212
+        dw 255
+org 1214
+        dw 255
+org 1216
+        dw 255
+org 1218
+        dw 255
+org 1220
+        dw 255
+org 1222
+        dw 255
+org 1224
+        dw 255
+org 1226
+        dw 255
+org 1228
+        dw 255
+org 1230
+        dw 255
+org 1232
+        dw 255
+org 1234
+        dw 255
+org 1236
+        dw 255
+org 1238
+        dw 255
+org 1240
+        dw 255
+org 1242
+        dw 255
+org 1244
+        dw 255
+org 1246
+        dw 255
+org 1248
+        dw 255
+org 1250
+        dw 255
+org 1252
+        dw 255
+org 1254
+        dw 255
+org 1256
+        dw 255
+org 1258
+        dw 255
+org 1260
+        dw 255
+org 1262
+        dw 255
+org 1264
+        dw 255
+org 1266
+        dw 255
+org 1268
+        dw 255
+org 1270
+        dw 255
+org 1272
+        dw 255
+org 1274
+        dw 255
+org 1276
+        dw 255
+org 1278
+        dw 255
+org 1280
+        dw 255
+org 1282
+        dw 255
+org 1284
+        dw 255
+org 1286
+        dw 255
+org 1288
+        dw 255
+org 1290
+        dw 255
+org 1292
+        dw 255
+org 1294
+        dw 255
+org 1296
+        dw 255
+org 1298
+        dw 255
+org 1300
+        dw 255
+org 1302
+        dw 255
+org 1304
+        dw 255
+org 1306
+        dw 255
+org 1308
+        dw 255
+org 1310
+        dw 255
+org 1312
+        dw 255
+org 1314
+        dw 255
+org 1316
+        dw 255
+org 1318
+        dw 255
+org 1320
+        dw 255
+org 1322
+        dw 255
+org 1324
+        dw 255
+org 1326
+        dw 255
+org 1328
+        dw 255
+org 1330
+        dw 255
+org 1332
+        dw 255
+org 1334
+        dw 255
+org 1336
+        dw 255
+org 1338
+        dw 255
+org 1340
+        dw 255
+org 1342
+        dw 255
+org 1344
+        dw 255
+org 1346
+        dw 255
+org 1348
+        dw 255
+org 1350
+        dw 255
+org 1352
+        dw 255
+org 1354
+        dw 255
+org 1356
+        dw 255
+org 1358
+        dw 255
+org 1360
+        dw 255
+org 1362
+        dw 255
+org 1364
+        dw 255
+org 1366
+        dw 255
+org 1368
+        dw 255
+org 1370
+        dw 255
+org 1372
+        dw 255
+org 1374
+        dw 255
+org 1376
+        dw 255
+org 1378
+        dw 255
+org 1380
+        dw 255
+org 1382
+        dw 255
+org 1384
+        dw 255
+org 1386
+        dw 255
+org 1388
+        dw 255
+org 1390
+        dw 255
+org 1392
+        dw 255
+org 1394
+        dw 255
+org 1396
+        dw 255
+org 1398
+        dw 255
+org 1400
+        dw 255
+org 1402
+        dw 255
+org 1404
+        dw 255
+org 1406
+        dw 255
+org 1408
+        dw 255
+org 1410
+        dw 255
+org 1412
+        dw 255
+org 1414
+        dw 255
+org 1416
+        dw 255
+org 1418
+        dw 255
+org 1420
+        dw 255
+org 1422
+        dw 255
+org 1424
+        dw 255
+org 1426
+        dw 255
+org 1428
+        dw 255
+org 1430
+        dw 255
+org 1432
+        dw 255
+org 1434
+        dw 255
+org 1436
+        dw 255
+org 1438
+        dw 255
+org 1440
+        dw 255
+org 1442
+        dw 255
+org 1444
+        dw 255
+org 1446
+        dw 255
+org 1448
+        dw 255
+org 1450
+        dw 255
+org 1452
+        dw 255
+org 1454
+        dw 255
+org 1456
+        dw 255
+org 1458
+        dw 255
+org 1460
+        dw 255
+org 1462
+        dw 255
+org 1464
+        dw 255
+org 1466
+        dw 255
+org 1468
+        dw 255
+org 1470
+        dw 255
+org 1472
+        dw 255
+org 1474
+        dw 255
+org 1476
+        dw 255
+org 1478
+        dw 255
+org 1480
+        dw 255
+org 1482
+        dw 255
+org 1484
+        dw 255
+org 1486
+        dw 255
+org 1488
+        dw 255
+org 1490
+        dw 255
+org 1492
+        dw 255
+org 1494
+        dw 255
+org 1496
+        dw 255
+org 1498
+        dw 255
+org 1500
+        dw 255
+org 1502
+        dw 255
+org 1504
+        dw 255
+org 1506
+        dw 255
+org 1508
+        dw 255
+org 1510
+        dw 255
+org 1512
+        dw 255
+org 1514
+        dw 255
+org 1516
+        dw 255
+org 1518
+        dw 255
+org 1520
+        dw 255
+org 1522
+        dw 255
+org 1524
+        dw 255
+org 1526
+        dw 255
+org 1528
+        dw 255
+org 1530
+        dw 255
+org 1532
+        dw 255
+org 1534
+        dw 255
+org 1536
+        dw 255
+org 1538
+        dw 255
+org 1540
+        dw 255
+org 1542
+        dw 255
+org 1544
+        dw 255
+org 1546
+        dw 255
+org 1548
+        dw 255
+org 1550
+        dw 255
+org 1552
+        dw 255
+org 1554
+        dw 255
+org 1556
+        dw 255
+org 1558
+        dw 255
+org 1560
+        dw 255
+org 1562
+        dw 255
+org 1564
+        dw 255
+org 1566
+        dw 255
+org 1568
+        dw 255
+org 1570
+        dw 255
+org 1572
+        dw 255
+org 1574
+        dw 255
+org 1576
+        dw 255
+org 1578
+        dw 255
+org 1580
+        dw 255
+org 1582
+        dw 255
+org 1584
+        dw 255
+org 1586
+        dw 255
+org 1588
+        dw 255
+org 1590
+        dw 255
+org 1592
+        dw 255
+org 1594
+        dw 255
+org 1596
+        dw 255
+org 1598
+        dw 255
+org 1600
+        dw 255
+org 1602
+        dw 255
+org 1604
+        dw 255
+org 1606
+        dw 255
+org 1608
+        dw 255
+org 1610
+        dw 255
+org 1612
+        dw 255
+org 1614
+        dw 255
+org 1616
+        dw 255
+org 1618
+        dw 255
+org 1620
+        dw 255
+org 1622
+        dw 255
+org 1624
+        dw 255
+org 1626
+        dw 255
+org 1628
+        dw 255
+org 1630
+        dw 255
+org 1632
+        dw 255
+org 1634
+        dw 255
+org 1636
+        dw 255
+org 1638
+        dw 255
+org 1640
+        dw 255
+org 1642
+        dw 255
+org 1644
+        dw 255
+org 1646
+        dw 255
+org 1648
+        dw 255
+org 1650
+        dw 255
+org 1652
+        dw 255
+org 1654
+        dw 255
+org 1656
+        dw 255
+org 1658
+        dw 255
+org 1660
+        dw 255
+org 1662
+        dw 255
+org 1664
+        dw 255
+org 1666
+        dw 255
+org 1668
+        dw 255
+org 1670
+        dw 255
+org 1672
+        dw 255
+org 1674
+        dw 255
+org 1676
+        dw 255
+org 1678
+        dw 255
+org 1680
+        dw 255
+org 1682
+        dw 255
+org 1684
+        dw 255
+org 1686
+        dw 255
+org 1688
+        dw 255
+org 1690
+        dw 255
+org 1692
+        dw 255
+org 1694
+        dw 255
+org 1696
+        dw 255
+org 1698
+        dw 255
+org 1700
+        dw 255
+org 1702
+        dw 255
+org 1704
+        dw 255
+org 1706
+        dw 255
+org 1708
+        dw 255
+org 1710
+        dw 255
+org 1712
+        dw 255
+org 1714
+        dw 255
+org 1716
+        dw 255
+org 1718
+        dw 255
+org 1720
+        dw 255
+org 1722
+        dw 255
+org 1724
+        dw 255
+org 1726
+        dw 255
+org 1728
+        dw 255
+org 1730
+        dw 255
+org 1732
+        dw 255
+org 1734
+        dw 255
+org 1736
+        dw 255
+org 1738
+        dw 255
+org 1740
+        dw 255
+org 1742
+        dw 255
+org 1744
+        dw 255
+org 1746
+        dw 255
+org 1748
+        dw 255
+org 1750
+        dw 255
+org 1752
+        dw 255
+org 1754
+        dw 255
+org 1756
+        dw 255
+org 1758
+        dw 255
+org 1760
+        dw 255
+org 1762
+        dw 255
+org 1764
+        dw 255
+org 1766
+        dw 255
+org 1768
+        dw 255
+org 1770
+        dw 255
+org 1772
+        dw 255
+org 1774
+        dw 255
+org 1776
+        dw 255
+org 1778
+        dw 255
+org 1780
+        dw 255
+org 1782
+        dw 255
+org 1784
+        dw 255
+org 1786
+        dw 255
+org 1788
+        dw 255
+org 1790
+        dw 255
+org 1792
+        dw 255
+org 1794
+        dw 255
+org 1796
+        dw 255
+org 1798
+        dw 255
+org 1800
+        dw 255
+org 1802
+        dw 255
+org 1804
+        dw 255
+org 1806
+        dw 255
+org 1808
+        dw 255
+org 1810
+        dw 255
+org 1812
+        dw 255
+org 1814
+        dw 255
+org 1816
+        dw 255
+org 1818
+        dw 255
+org 1820
+        dw 255
+org 1822
+        dw 255
+org 1824
+        dw 255
+org 1826
+        dw 255
+org 1828
+        dw 255
+org 1830
+        dw 255
+org 1832
+        dw 255
+org 1834
+        dw 255
+org 1836
+        dw 255
+org 1838
+        dw 255
+org 1840
+        dw 255
+org 1842
+        dw 255
+org 1844
+        dw 255
+org 1846
+        dw 255
+org 1848
+        dw 255
+org 1850
+        dw 255
+org 1852
+        dw 255
+org 1854
+        dw 255
+org 1856
+        dw 255
+org 1858
+        dw 255
+org 1860
+        dw 255
+org 1862
+        dw 255
+org 1864
+        dw 255
+org 1866
+        dw 255
+org 1868
+        dw 255
+org 1870
+        dw 255
+org 1872
+        dw 255
+org 1874
+        dw 255
+org 1876
+        dw 255
+org 1878
+        dw 255
+org 1880
+        dw 255
+org 1882
+        dw 255
+org 1884
+        dw 255
+org 1886
+        dw 255
+org 1888
+        dw 255
+org 1890
+        dw 255
+org 1892
+        dw 255
+org 1894
+        dw 255
+org 1896
+        dw 255
+org 1898
+        dw 255
+org 1900
+        dw 255
+org 1902
+        dw 255
+org 1904
+        dw 255
+org 1906
+        dw 255
+org 1908
+        dw 255
+org 1910
+        dw 255
+org 1912
+        dw 255
+org 1914
+        dw 255
+org 1916
+        dw 255
+org 1918
+    dw 39030
+org 1920
+    dw 4660
+org 1922
+    dw 0
+org 1924
+    dd 0
+org 1928
+    dw 0
+org 1930
+    dw 0
+org 1932
+    dd 0
+org 1936
+    dd 0
+org 1940
+    dw 0
+org 0
+    dd DGROUP:_setup_font_current
+org 4
+    dd DGROUP:_setup_resource_segments
+org 8
+    dd DGROUP:_setup_error_enabled
+org 12
+    dd _setup_memory_allocate
+org 16
+    dd _setup_memory_free
+org 20
+    dd _setup_mouse_callback_buffer_get
+org 24
+    dd _setup_mouse_callback_buffer_set
+org 1942
+_DATA ends
+end

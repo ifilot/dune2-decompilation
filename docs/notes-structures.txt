@@ -1,0 +1,134 @@
+Structures: structur.c, struscr.c, strupool.c, strudata.c
+=========================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. Addresses are segment:offset of the resident image.
+Nothing here was run unless a line says so.
+
+  structur.c  row 11   0A13:0000..2906   DS:2E56..2F5F, far data
+                       2BB0:0000..0049
+  struscr.c   row 8    075E:0007..1632   DS:2DB2..2E34, 7B0A..7B11
+  strupool.c  row 19   0E53:0003..039B   DS:3198..319D, 7CF6..7E93
+  strudata.c  row 3    05AE:000B..0056   DS:2916..2C9E, with far rows
+                       131 to 159, 2B18:0000..2B3D:0729
+
+
+structur.c (row 11)
+-------------------
+One C file of 24 routines in address order, not through TASM: every
+call to a later routine of the file is NOP, PUSH CS, CALL, every call to
+an earlier one PUSH CS, CALL. -i64 and -a- make no difference.
+
+Data. That DS:2E56..2F5F is the whole of it: the object has exactly
+these 266 bytes and no string literal; DS:2E36..2E40 belong to
+widggame.c, the words 2E42..2E55 are not used by this file, and DS:2F60
+begins the unit names. All other data the file uses is shared. No
+uninitialized data of its own was found.
+  wall_codes (2BB0:0000) as far data of this file is supported, not
+proven. bcc puts all far objects of a source file declared with a size
+into one paragraph-aligned segment. 2BB0 holds the 74 bytes and six
+bytes of padding up to the unit types at 2BB5, only this file refers to
+it, and it lies between the structure types and the unit types, which
+fits the link position. The original may have had a larger array; 74 is
+the number that the code reads. The wall tables may have been static or
+local to wall_connect; the bytes do not show it.
+
+What the compiler does here (each point tried with bcc 3.1):
+1. Register variables. No "register" is needed in this file. The
+   compiler takes parameters as well as locals, by the number of uses
+   and by the order of declaration: in wall_connect the count of the
+   joined sides has to be declared before the other locals, or the tile
+   of the neighbour takes DI. Variables used as a byte stay on the
+   stack.
+2. When an expression needs a second index register (a->x = b->y with
+   two far pointers, t[i] - u[i]) the compiler keeps SI for that and
+   gives only DI to a variable. That is why the command of
+   structure_request, the owner of structure_hp_max and the count of
+   structure_stamp are in DI.
+3. Two branches that end with the same call are merged, unless a jump
+   target stands between the call and the join. structure_damage keeps
+   both voice calls (1296 and 12A2), so its else branch ended with
+   something that left only a label. "do ... while (0)", "else if (1)"
+   and an unused label all give the bytes; a plain call and a branch
+   with its own return do not. The original form is unresolved. Sixteen
+   places in the executable keep such a pair; in the seven others that
+   were looked at an inner if or ?: supplies the label.
+4. Equal blocks that end in a jump to the same place are merged.
+   In structure_request the first copy of "product = command = i;
+   return 0" is a jump to the second (14F8 to 16C7), and so are the
+   upgrade command (1415 to 177D) and the owner test of structure_site
+   (0D9E to 0DD6). With -y, statements written twice give this. Without
+   -y they are merged the other way round.
+5. Every return after the first jumps to the jump of the first one, and
+   a "return 0" to the first "return 0".
+
+Storage above the ceiling (confirmed by the source and by a run).
+structure_power also writes House.storage, and it leaves out the limit
+of 32000 that house_storage_update (level.c) applies. With 32 silos and
+a removed windtrap it writes 32160, where house_storage_update alone
+writes 32000. The sum has 16 bits and wraps before the limit is
+applied: 66 silos hold 66330, and the storage becomes 794. Whether a
+house can come so far in play was not looked at.
+
+  Run once, before the whole-program proof, original against recovered
+  code with equal results: structure_retire with house_storage_update,
+  151 cases (34 with a full rebuild list, 75 new animations, 12 wraps,
+  18 sums above the limit, 10 calls of the power count), and
+  structure_death, 1440 cases (19 types and null, six owners, 12 pairs
+  of credits and campaign; the refund wrapped in 170). They used
+  made-up records and a disabled sound driver. They do not show what
+  starts the end of a structure in a game, or what the script does
+  later.
+
+
+struscr.c (row 8)
+-----------------
+The data. structure_callbacks is used only by gameinit.c, which passes
+it to the script loader. It is given to this file because it touches
+the timers without a gap, 15 of its 17 different targets are in this
+file, and the table of the team scripts (DS:5812) lies in the same way
+between a variable and a timer of team.c. Its place alone does not rule
+out mapview.c, whose last known use is DS:2DAA. DS:2E35 is padding.
+The option DS:3350 (structures work on every pass) is used only here
+too, but stands among shared variables of globals.c.
+
+-ml, -ml -i64 and -ml -B give the same bytes, so they do not show
+whether the file went through TASM. The timers may have been static in
+the file or local to structure_update_all, and the callbacks static: a
+resident file has no overlay stubs that could show it.
+
+
+strupool.c (row 19)
+-------------------
+structure_list has 102 entries, but the code fills at most 80. The size
+is inferred: the data of the next file starts at DS:7E94, and 6 + 102*4
+fills the space, as in unitpool.c (DS:7B12..7CAF). An unused variable of
+88 bytes behind a list of 80 would give the same layout. Unresolved.
+
+
+strudata.c (rows 3 and 131 to 159)
+----------------------------------
+Why one file. The strings at DS:2B2A stand in the order of the pointers
+of the table and come out of its initializer by themselves. In DGROUP
+the data lie between those of explosn.c (row 2, ends at 2915) and
+mapview.c (row 7, starts at 2CA0; 2C9F is padding). The 30 far segments
+follow the streams of explosn.c (rows 113 to 130) without a gap. That
+the code of row 3 is in the same file was one of two candidates (the
+other was the empty code segment of row 4, 05B3); the comparison with
+v1.07 settled it. -d makes no difference: no string
+repeats.
+
+bcc 3.1 gives a far array declared with [] its own segment and appends
+a far array declared with a size to the previous one. So the last
+animation and structure_types[19] share segment 2B3D.
+
+structure_rubble (2B18:0000) and structure_idle (2B19:0000) are not
+reached from the type table. Only structur.c uses them: 0A13:106E when
+a structure is removed, 0A13:0B1E when a type has no animation for its
+state. Their place in this file follows from the link order (supported,
+not proven): structur.c has its data at DS:2E56, behind the strings of
+this file, is linked later, and so cannot have defined them.
+
+light_factory_script_2 ends in SKIP(-4) without a RESTART. That is no
+fault: SKIP(-4) goes back for ever (image_stamp_jump, stamp.c), so the
+RESTART behind it in the other animations is never reached.

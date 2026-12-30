@@ -1,0 +1,136 @@
+Files: the file system, whole-file helpers, unpacking, errors, drives
+======================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. All files are in src/dune2/engine/files and resident; the
+addresses are segment:offset of the image. Nothing here was run unless a
+line says so.
+
+  file.c        row 37  1D19:000F..1CA3  DS:5D06, 8F44..8F48, far data
+                                         31DF:0000..013F (row 169)
+  resfile.c     row 59  229C:000B..030E  none
+  decode.asm    row 99  2A02:0002..018E  none (state in the code)
+  utility.c     row 43  2196:0000..0626  DS:5DE6..5DFA, 8F4A..8F59
+  config.c      row 47  224B:0006..0173  none
+  fileerr.c     row 68  2378:0003..0325  DS:650E..651F, 90D2..90D3
+  diskerr.c     row 55  2291:0000..0027  none (sets DS:90C7)
+  dosdrive.asm  row 79  2732:000A..006B  none (sets DS:8F47, 8F48)
+
+
+file.c (row 37)
+---------------
+One C file, not through TASM; -i64 makes no difference.
+
+Its data. file_current_drive (DS:8F47) is used by dosdrive.asm only, yet
+it is defined here: without it file_highest_drive moves to 8F47 and the
+code does not match. SETUP.EXE has the same five bytes in the same
+order. This supports one owner for all of them, but an unused byte of
+another name would match as well. Nothing outside row 37 refers to the
+segment of the slots, 31DF; whether they had a zero initializer the
+bytes do not show. Not of this file: the catalogue (row 167, used by ten
+other rows), the text at DS:5E00 (messages.c), the handler DS:636A
+(engdata.c, used by rows 70 and 179 too).
+
+A loop without end in file_read, seen in a test program and plain in the
+source. For a buffer in extended memory the bytes go through a block of
+half of the largest free one, rounded down to 16. With less than 32
+bytes free that is 0; then nothing is read, the test for a short read
+(0 < 0) fails and the size never gets smaller. Nothing shows that the
+game ever has so little memory left there.
+
+
+decode.asm (row 99)
+-------------------
+resource_decode3 takes two segments, not far pointers.
+resource_decode4 cuts each run to the room left and keeps the segment of
+the target in BP.
+
+
+utility.c (row 43)
+------------------
+Compiled with Borland C++ 2.0, not 3.1 (confirmed with a copy of that
+compiler). The file needs three forms that are not natural C, marked
+EXACT in the source: at 00B3..00BB (maximum / 2), at 019C..01A2
+(text[index]) and at every early return of a constant but that of
+whole_file_error. With all three written as plain C the result is, for
+1575 bytes in the original:
+  Borland C++ 2.0  -ml -y    1575  no instruction differs, relocations
+                                   and data equal
+  Turbo C++ 1.00, 1.01 -ml   1575  21 differences: the halves of 32-bit
+                                   values are stored in the other order
+  Turbo C++ 3.00   -ml       1482  tails merged
+  bcc 3.1          -ml -y    1483  wrong at the first two, tails merged
+  Turbo C 2.0, 2.01 -ml      1565  other long arithmetic, no frame in
+                                   whole_file_error
+Version 2.0 places the five uninitialized variables by their names, not
+by the order of the declarations. With the names of the tree 30 bytes of
+offsets differ; with interpolate_sums for interpolate_errors and
+interpolate_signs for interpolate_directions all is equal, and so is the
+whole program linked with that one object. Many sets of names give this
+order, so the ones that fit say nothing on the historical names. The
+tree builds the file with 3.1, so that one compiler is enough.
+  The compiler was "Borland C++ 2.0" of winworldpc.com, archive SHA-256
+  2a201029...; it is not in the repository.
+
+The other files. Every C file was compiled with 2.0 as well, those with
+-i64 as -i32, the most that 2.0 takes (row 192 not: it needs -Oe). Rows
+39, 42, 45, 50, 51, 53, 56, 63, 70, 75, 168, 181 and 207 come out equal
+with both and so tell nothing. In the rest of the library the code of
+2.0 differs, mostly in instructions that the compiler chooses: the
+original has SUB SP,2 where 2.0 writes DEC SP twice (rows 46, 47, 52,
+57, 61, 62), MOV CL,n and SHL where 2.0 repeats SHL (46, 49, 59, 65, 66)
+and SUB AX,2 for DEC AX twice (60). Row 43 is the only file found that
+2.0 gives from plain C and 3.1 does not. It is very likely an old object
+that was linked in unchanged.
+
+The order of the relocations. Without -B the 33 relocations of the
+segment come out in exactly the order of the original table, with -B
+(TASM) in rising order. So the file did not go through TASM.
+
+Forms tried with 3.1 that failed:
+  Options, on the plain source: -y, -v, -O, -Od, -O-, -O1, -O2, -G, -k,
+  -r-, also in pairs; on small samples also -Oe, -Z, -Ob -Oc and -P.
+  "/ 2", over 50 forms: casts of the divisor (char, short, long,
+  unsigned, float, near and far pointer, sizeof, enum, member offset),
+  1+1, 1<<1, 2*1, -(-2), !0+!0, comma, ?:, /=, a changed dividend (+m,
+  m+0, m*1, m=m, m--), register or const variables. The compiler shifts,
+  or puts the divisor elsewhere than in BX. "% 2" does give MOV BX,2 /
+  CWD / IDIV BX, but takes DX. "/ -2" and "/ 4" divide too.
+  text[index], 17 forms: *(text+i), i[text], pointer to array, array in
+  a struct or union, unsigned index, volatile, const, casts. The index
+  is always added to BX.
+  Separate returns: "return 0" in blocks, loops, do-while(0), switch and
+  behind a label; constants written as !1, 0*e, (0,0), 0||0, 1&&0,
+  1?0:e, casts; a result variable; "_AX = 0; goto done" without a label;
+  a "goto done" with "asm jmp". All are merged. "return 0 && e" and the
+  like are not, but leave extra jumps. A plain first return also merges
+  the jump of the last one (0121, 01EC and 024A).
+
+
+config.c (row 47)
+-----------------
+The calls to the two later routines have the NOP: not through TASM.
+
+
+fileerr.c (row 68)
+------------------
+No code uses the two far pointers at DS:650E and 6512 ("\r " and
+"\r\n"). They are given to this file because the variables of an object
+stand in front of its literals and 6516, which it uses, lies between: an
+inference. The window number DS:6354 is used here only but lies in
+engdata.c. The test at the saved background needs memory_largest_free to
+return a signed long (JL).
+
+
+diskerr.c (row 55)
+------------------
+Only this file uses DS:90C7, but an odd address cannot begin a _BSS. It
+stands in engdata.c; that it belongs there is not proven, for an unused
+byte at 90C6 in this file would do as well.
+
+
+dosdrive.asm (row 79)
+---------------------
+drive_is_active saves BX twice, and returns 1 when DOS does not know
+function 440Eh. The registers are saved as TASM does it for PROC C with
+USES.

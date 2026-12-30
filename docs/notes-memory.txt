@@ -1,0 +1,117 @@
+Memory: the allocator, extended memory, far pointers, the shared
+variables of the engine; the data of the overlay manager (row 172)
+======================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. All files are in src/dune2/engine/memory and resident; the
+addresses are segment:offset of the image. Nothing here was run.
+
+  memory.c      row 41   2145:000E..046D  DS:5DDA..5DE5
+  memfail.c     row 53   2287:000F..006B  none
+  xmspool.c     row 74   247E:000E..10DD  DS:654C..6596, 915A..918F
+  xms.asm       row 101  2A1E:0002..025D  none
+  memxfer.asm   row 87   293A:0008..0109  none
+  farptr.asm    row 44   21F8:0008..03D6  none (state in the code)
+  swap.asm      row 96   29EC:0006..0029  none
+  ovrint.c      row 70   23B1:0006..01C3  DS:6520..6521
+  engdata.c     row 58   no code          DS:6350..647A, 8F5A..90D0
+  no source     row 172  31F3:0000..08BF  linker and Borland library
+
+
+memory.c, memfail.c (rows 41, 53)
+---------------------------------
+Both compiled directly, not through TASM. The two callbacks and the
+count at DS:6370 and 6374 are used by memory.c only (6370 also by row
+179), but a C file has one block of data and theirs is 5DDA..5DE5; they
+are in engdata.c. The texts of memfail.c (DS:5E04, 5E08) stand in a
+table with those of rows 37, 41, 65 and 207: messages.c.
+
+
+xmspool.c, xms.asm (rows 74, 101)
+---------------------------------
+The variables at DS:6552 and 6554, written by xms.asm only (service
+10h), and pool_handle_info at 917C lie between the own variables of
+xmspool.c, so they are defined there; the data of row 101 would stand
+behind those of row 100. The two strings may have been literals in the
+original; this was not tried. The order of the _BSS comes from the order
+of the first declarations; how the original header was written it does
+not show.
+
+The names of the services in xms.asm are those of the XMS specification.
+An earlier form of the source had wrong labels for 0Ch to 10h (move and
+resize of upper memory blocks) and had the address and the size at 6552
+and 6554 exchanged; both are corrected.
+
+
+memxfer.asm (row 87)
+--------------------
+The entry at 00F4 (pointer in DX:AX) has two callers from outside, the
+two decoders of decode.asm.
+
+
+ovrint.c (row 70)
+-----------------
+The assembly inside the C takes the frame of the interrupt apart and
+builds it again around the call of the old vector. The assembler built
+into bcc does; -B is not needed. The search loop needs a goto into a do
+loop. What stands behind the last iret is the compiler's own end of the
+routine and is never reached. No _BSS was found.
+
+
+engdata.c (row 58)
+------------------
+Why this is one file, and row 58. The row has no code (see messages.c in
+notes-text.txt for such rows). Borland aligns the _DATA and the _BSS of
+each file to words, and many variables here have odd addresses (637B to
+6479, 8FBB to 90CD): none of them can begin a file. So 6377..647A is one
+file and 8FBB..90D0 is one file. That 6350..6376 and 8F5A..8FBA belong
+to it follows from there being no other object without code, and
+SETUP.EXE has the same sequence. The two bytes at 8F5A must be of some
+file between rows 43 and 58; they are here because SETUP has the same
+two in front of the path.
+
+Sizes. page_segments and page_sizes fill their space exactly with 32
+entries each, and so does page_alloc_flags from 8FC5; the code uses 16.
+95 for the two paths and 81 for text_buffer are the distances to the
+next variable; the original declarations are not known. getcwd is given
+80. Many files format into text_buffer without a test of the length.
+
+
+Row 172: data of the overlay manager and tables of the linker
+-------------------------------------------------------------
+No byte of it belongs to the game, and none may be counted as recovered.
+Of its 2240 bytes 360 are from OVERLAY.LIB, 56 fill, 1824 from TLINK
+(confirmed):
+  31F3:0000..0193   the library parts;
+                    TLINK itself writes CD 3F at 0110
+  31F3:01A0..08AF   the segment table, 226 rows of 8 bytes: the
+                    directory by which the rows are numbered here
+  31F3:08B0..08BB   the name of the program, "dune2.exe", then zeros
+  31F3:08BC..08BF   the date of the link: day 21, month 11, year 1992
+That these are the tables of the linker was shown with a program of two
+modules: its segment _EXEINFO_ has the same form, and the last four
+bytes follow the DOS date that was set before the link. So v1.0 was
+linked when the clock of the machine said 21 November 1992; the clock
+may have been wrong. TLINK does not clear the twelve bytes of the name.
+
+Rows 170 and 171 have the same paragraph and size 0. Rows 173 to 177
+(3204, 3206, 3207, 3208, 320D; size FFFF) are the segments _STUB_,
+_EXTSEG_, _EMSSEG_, _VDISKSEG_ and _EXEINFO_ inside this row and add no
+bytes. An address "in row 177" is an entry of the segment table, not a
+use by the game.
+
+The game uses one word of the row, 0128, the DOS handle of the program
+file (__OvrDosHandle): row 34 at 1B1A:0088, 00C0 and 016A, row 70 at
+23B1:001E, 002B, 012C, 0167, 018F and 019F.
+
+What the start of the overlay manager does with the table
+(__InitModules, manager code 02A6 on; read in the code, not seen in a
+run). It walks the 226 rows of the segment table, 31F3:01A0..08AF,
+through DS. A row counts when bit 1 of its
+word at +4 is set and its word at +2 is not 0; the word at +0 is the
+paragraph of a stub segment. If the byte at 1Ah of that segment is FFh,
+the row is passed over. Else 0527h is written to 18h, the start of the
+overlay data in the program file is added to the long at 04h, and the
+memory that the overlay needs is worked out from its words at 08h and
+0Ah, in paragraphs: ((w8 + 17) >> 4) + ((wA + 15) >> 4), with 16 bits.
+The largest of these numbers plus 2 is the least heap of the manager.

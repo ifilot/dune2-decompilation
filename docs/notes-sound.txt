@@ -1,0 +1,105 @@
+Sound: audio.c, sounddrv.c, audiodrv.asm, and the driver files of
+SOUND.PAK
+======================================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. Resident addresses are segment:offset of the image, those
+of an overlay stub segment and offset inside it. The statements about
+runs were made with DOSBox 0.74-3 and with recovered files, before the
+whole-program proof; the original was not traced.
+
+  audio.c       row 180  3282:0000..0869   DS:01AA..129C
+  sounddrv.c    row 36   1B3C:0008..1DDE   DS:59EC..5D04, 8F24..8F43
+  audiodrv.asm  row 76   258B:000E..18EA   none (state in the code)
+
+
+audio.c (row 180)
+-----------------
+Order of the data: queue 01AA, sample map 01B4 (120 ints), 94 messages
+02A4, 132 voice files 07C8, 38 pieces of music 0AE0, cached house 0BC4,
+literals from 0BC6 with the names of the voice files first and those of
+the music behind them. -d is needed. The file has no _BSS. DS:129D is
+alignment.
+
+
+sounddrv.c (row 36)
+-------------------
+Options. The bytes need -B (or "#pragma inline"; which of the two is not
+known) and -d: without -B the code has 7623 bytes for 7639, without -d
+the data 1081 for 793. -i64 makes no difference. The NOPs behind short
+jumps that TASM leaves are at 0674, 07BD, 11F4, 1A51, 1D13 and 1D1C.
+
+Order of the data. The names of the sample drivers come behind the
+literal ".COM" (used at 041B) and in front of "VOC" (0EDC). So the
+tables stood between the routines, or were static inside them; the bytes
+do not tell. The four variables in _BSS were static, since they are not
+communal. For the routines nothing shows which were static.
+
+Forms that are only one way to the bytes:
+  0B96   a plain while loop differs in one instruction, CMP AX,FFFF for
+         CMP DI,FFFF. An assignment in the condition and a comma in the
+         condition do not match either.
+  019B, 11CC   a jump to the next instruction. An empty else gives it;
+         something may have been removed there.
+
+What commands 09h and 0Ah do and what the test for the pool at 0242 is
+for was at first inferred from the arguments; the head of the source now
+gives the commands as read in the two .DRV files.
+
+
+audiodrv.asm (row 76)
+---------------------
+No relocation but one, the far address of 0892 at 0C1C, and nothing of
+the file in DGROUP. The command numbers, the version words and INT 66h
+suggest version 2 of the Miles Audio Interface Library, with "Copy" and
+"DIGPAK" the signatures of the drivers it takes. That is an inference.
+
+PROC C with USES, "CALL name C,arguments" and PUSH of a constant give
+the bytes, so the original probably used them or the same macros of
+MASM. One limit of TASM 3.1: CALL with an argument written
+"[si].member" takes two bytes too many from the stack; "[si+member]" is
+right.
+
+
+The driver files in SOUND.PAK
+-----------------------------
+SOUND.PAK is 1310138 bytes long, but its entry in the built-in file
+table says 1201761. The first open of the file through DOS puts the
+length found there into the table (confirmed by a run).
+
+  file          offset  length
+  ALFX.DRV      1679    6517   SHA-256 begins cafe6488b4d31da6
+  PCSOUND.DRV   8196    1655
+  SBDIG.ADV     20476   4685   SHA-256 begins 9bcc0b54915b364c
+  DUNE0.ADL     57110   14473
+There is no .COM driver in the archives, so that branch of
+driver_file_load is never used by v1.0.
+
+ALFX.DRV, offsets inside the file, read with Capstone and NDISASM:
+  0000   jumps to 18D3, which takes the routine from the table of
+         commands with BX
+  182B   command 2, start, works through 0BCD
+  1835   command 3, end, works through 0BF5 with a loop at 0B79; it
+         comes back with DI = 03D6
+  1853   command 7, works through 16C2: the low byte of the channel
+         chooses from the table of words at 0688 a record of 69 bytes,
+         from 03D6 on. The result is the word at +3 of the record, the
+         place in the bank that the channel has reached
+  0781   writes one register of the OPL: port 388h, then 389h
+  0B4E, 0B3A, 07E7, 0A42   the timer path, the queue and the reading of
+         the streams, which move that word on
+So command 7 tells about one channel, and 0 does not mean that all has
+ended: in one run other channels went on for 77 of 8910 samples after
+channel 0 had stopped. The driver changes its own image: after command 2
+it differed from the file at 61 offsets.
+
+DUNE0.ADL begins with an index of 120 bytes. Entry 2 is program 2 at
+314E, which starts others; channel 0 plays program 3 at 08EA.
+
+Run once: with the choices 1, 1, 1 of DUNE.CFG (bytes 0C 01 01 01 01 01
+00 00 B4) driver_initialize loads ALFX.DRV for effects and music, which
+then share one record, and SBDIG.ADV for the samples. Piece 2 was played
+to its end and could be heard in the output of the mixer. After
+driver_shutdown the vector of the timer was back and no timer was in
+use, but three blocks of memory were still allocated; they were gone
+when the shared bank was released through the music side.

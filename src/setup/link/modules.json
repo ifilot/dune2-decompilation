@@ -1,0 +1,1066 @@
+{
+  "modules": [
+    {
+      "name": "configuration",
+      "input": "O0013.OBJ",
+      "sources": {
+        "config.c": "CFGUNIT.C",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "files.h": "FILES.H",
+        "layouts.h": "LAYOUTS.H"
+      },
+      "object": "CFGUNIT.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE CFGUNIT.C > COMPILE.TXT",
+      "build_directory": "U15",
+      "kind": "consolidated"
+    },
+    {
+      "name": "menus",
+      "input": "O0000.OBJ",
+      "sources": {
+        "menus.c": "UIUNIT.C",
+        "menus.h": "MENUS.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "files.h": "FILES.H",
+        "layouts.h": "LAYOUTS.H"
+      },
+      "object": "UIUNIT.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE UIUNIT.C > COMPILE.TXT",
+      "build_directory": "U00",
+      "kind": "consolidated"
+    },
+    {
+      "name": "files",
+      "input": "O0018.OBJ",
+      "sources": {
+        "files.c": "FILEUNIT.C",
+        "files.h": "FILES.H",
+        "abi.h": "ABI.H",
+        "layouts.h": "LAYOUTS.H",
+        "config.h": "CONFIG.H"
+      },
+      "object": "FILEUNIT.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE FILEUNIT.C > COMPILE.TXT",
+      "build_directory": "U21",
+      "kind": "consolidated",
+      "c_functions": {
+        "files.c": [
+          "setup_file_getdisk",
+          "setup_file_setdisk",
+          "setup_file_dos_close",
+          "setup_file_unlink",
+          "setup_file_dos_seek",
+          "setup_file_dos_read",
+          "setup_file_dos_write",
+          "setup_file_dos_open",
+          "setup_file_available_slots",
+          "setup_file_preload_capacity",
+          "setup_file_open",
+          "setup_file_close",
+          "setup_file_descriptor",
+          "setup_file_read",
+          "setup_file_write",
+          "setup_file_seek",
+          "setup_file_check_with_retry",
+          "setup_file_find_drive",
+          "setup_file_length",
+          "setup_file_archive_drive",
+          "setup_file_set_search_drives",
+          "setup_file_zero_long",
+          "setup_file_remove",
+          "setup_file_create",
+          "setup_file_initialize",
+          "setup_file_release",
+          "setup_file_noop",
+          "setup_file_validate",
+          "setup_file_catalogue_find",
+          "setup_file_retry",
+          "setup_file_fatal",
+          "setup_file_force_preload",
+          "setup_file_resize"
+        ]
+      }
+    },
+    {
+      "name": "globals/ui.asm",
+      "input": "DUI.OBJ",
+      "sources": {
+        "globals/ui.asm": "UI.ASM"
+      },
+      "object": "UI.OBJ",
+      "command": "tasm /ml UI.ASM > COMPILE.TXT",
+      "build_directory": "U01",
+      "kind": "organized"
+    },
+    {
+      "name": "startup/main.c",
+      "input": "O0001.OBJ",
+      "sources": {
+        "startup/main.c": "MAIN.C"
+      },
+      "object": "MAIN.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE MAIN.C > COMPILE.TXT",
+      "build_directory": "U02",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/video_detect.c",
+      "input": "O0002.OBJ",
+      "sources": {
+        "platform/video_detect.c": "VIDDET.C",
+        "include/video_detect.h": "VIDDET.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "VIDDET.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE VIDDET.C > COMPILE.TXT",
+      "build_directory": "U03",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/empty_far.c",
+      "input": "O0003.OBJ",
+      "sources": {
+        "platform/empty_far.c": "EMPTY.C",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "EMPTY.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE EMPTY.C > COMPILE.TXT",
+      "build_directory": "U04",
+      "kind": "organized"
+    },
+    {
+      "name": "memory/pool.c",
+      "input": "O0004.OBJ",
+      "sources": {
+        "include/pool.h": "POOL.H",
+        "memory/pool.c": "POOLALL.C",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "POOLALL.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE POOLALL.C > COMPILE.TXT",
+      "build_directory": "U05",
+      "kind": "organized"
+    },
+    {
+      "name": "storage state: setup_file_catalogue",
+      "input": "O0060.OBJ",
+      "sources": {
+        "config.h": "H1.H",
+        "abi.h": "ABI.H",
+        "layouts.h": "LAYOUTS.H",
+        "storage/state.c": "CATDATA.C",
+        "files.h": "FILES.H"
+      },
+      "object": "CATDATA.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE CATDATA.C > COMPILE.TXT",
+      "build_directory": "U06",
+      "kind": "consolidated",
+      "c_variables": {
+        "storage/state.c": [
+          "setup_file_catalogue"
+        ]
+      }
+    },
+    {
+      "name": "graphics/screen.c",
+      "input": "O0005.OBJ",
+      "sources": {
+        "include/devices.h": "DEVICES.H",
+        "graphics/screen.c": "SCREEN.C",
+        "include/screen.h": "SCREEN.H",
+        "include/ui.h": "UI.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "layouts.h": "LAYOUTS.H"
+      },
+      "object": "SCREEN.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE SCREEN.C > COMPILE.TXT",
+      "build_directory": "U07",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/video.asm",
+      "input": "O0006.OBJ",
+      "sources": {
+        "platform/video.asm": "VIDEO.ASM"
+      },
+      "object": "VIDEO.OBJ",
+      "command": "tasm /ml VIDEO.ASM > COMPILE.TXT",
+      "build_directory": "U08",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/hardware.asm",
+      "input": "O0007.OBJ",
+      "sources": {
+        "platform/hardware.asm": "HARDWARE.ASM"
+      },
+      "object": "HARDWARE.OBJ",
+      "command": "tasm /ml HARDWARE.ASM > COMPILE.TXT",
+      "build_directory": "U09",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/mouse.asm",
+      "input": "O0008.OBJ",
+      "sources": {
+        "platform/mouse.asm": "MOUSE.ASM"
+      },
+      "object": "MOUSE.OBJ",
+      "command": "tasm /ml MOUSE.ASM > COMPILE.TXT",
+      "build_directory": "U10",
+      "kind": "organized"
+    },
+    {
+      "name": "memory/allocator.c",
+      "input": "O0009.OBJ",
+      "sources": {
+        "memory/allocator.c": "MEMALLOC.C",
+        "include/memory.h": "MEMORY.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "MEMALLOC.OBJ",
+      "command": "bcc -ml -v -c -IC:\\BC\\INCLUDE MEMALLOC.C > COMPILE.TXT",
+      "build_directory": "U11",
+      "kind": "organized"
+    },
+    {
+      "name": "memory/utilities.c",
+      "input": "O0010.OBJ",
+      "sources": {
+        "include/memory.h": "MEMORY.H",
+        "memory/utilities.c": "MEMUTIL.C",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "MEMUTIL.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE MEMUTIL.C > COMPILE.TXT",
+      "build_directory": "U12",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics/pointers.asm",
+      "input": "O0011.OBJ",
+      "sources": {
+        "graphics/pointers.asm": "PTRCORE.ASM"
+      },
+      "object": "PTRCORE.OBJ",
+      "command": "tasm /ml PTRCORE.ASM > COMPILE.TXT",
+      "build_directory": "U13",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics/blit.asm",
+      "input": "O0012.OBJ",
+      "sources": {
+        "graphics/blit.asm": "BLIT.ASM"
+      },
+      "object": "BLIT.OBJ",
+      "command": "tasm /ml BLIT.ASM > COMPILE.TXT",
+      "build_directory": "U14",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/tick_wait.c",
+      "input": "O0014.OBJ",
+      "sources": {
+        "include/retrace.h": "RETRACE.H",
+        "platform/tick_wait.c": "TICK.C",
+        "include/tick_wait.h": "TICK.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "TICK.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE TICK.C > COMPILE.TXT",
+      "build_directory": "U16",
+      "kind": "organized"
+    },
+    {
+      "name": "resources/text.c",
+      "input": "O0015.OBJ",
+      "sources": {
+        "include/text.h": "TEXT.H",
+        "resources/text.c": "TEXTONLY.C",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "TEXTONLY.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE TEXTONLY.C > COMPILE.TXT",
+      "build_directory": "U17",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics/border.c",
+      "input": "O0016.OBJ",
+      "sources": {
+        "graphics/border.c": "BORDER.C",
+        "include/border.h": "BORDER.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "BORDER.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE BORDER.C > COMPILE.TXT",
+      "build_directory": "U18",
+      "kind": "organized"
+    },
+    {
+      "name": "globals/border.asm",
+      "input": "DBORDER.OBJ",
+      "sources": {
+        "globals/border.asm": "BORDER.ASM"
+      },
+      "object": "BORDER.OBJ",
+      "command": "tasm /ml BORDER.ASM > COMPILE.TXT",
+      "build_directory": "U19",
+      "kind": "organized"
+    },
+    {
+      "name": "file compatibility entries",
+      "input": "O0017.OBJ",
+      "sources": {
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "files.c": "STUBS.C",
+        "files.h": "FILES.H",
+        "layouts.h": "LAYOUTS.H"
+      },
+      "object": "STUBS.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE STUBS.C > COMPILE.TXT",
+      "build_directory": "U20",
+      "kind": "consolidated",
+      "c_functions": {
+        "files.c": [
+          "setup_0894_0006",
+          "setup_0894_000f"
+        ]
+      }
+    },
+    {
+      "name": "graphics/font.c (setup_character_width,setup_string_width)",
+      "input": "O0019.OBJ",
+      "sources": {
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "graphics/font.c": "WMEAS.C",
+        "include/font.h": "WIDTH.H"
+      },
+      "object": "WMEAS.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE WMEAS.C > COMPILE.TXT",
+      "build_directory": "U22",
+      "kind": "consolidated",
+      "c_functions": {
+        "graphics/font.c": [
+          "setup_character_width",
+          "setup_string_width"
+        ]
+      }
+    },
+    {
+      "name": "graphics/font.c (setup_width_memory_failure,setup_application_retry_default)",
+      "input": "O0020.OBJ",
+      "sources": {
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "graphics/font.c": "WFAIL.C",
+        "include/font.h": "WIDTH.H"
+      },
+      "object": "WFAIL.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE WFAIL.C > COMPILE.TXT",
+      "build_directory": "U23",
+      "kind": "consolidated",
+      "c_functions": {
+        "graphics/font.c": [
+          "setup_width_memory_failure",
+          "setup_application_retry_default"
+        ]
+      }
+    },
+    {
+      "name": "paired resource slots",
+      "input": "O0021.OBJ",
+      "sources": {
+        "include/ui.h": "UI.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "resources/load.c": "SLOTS.C",
+        "include/resource.h": "RESOURCE.H",
+        "files.h": "FILES.H",
+        "layouts.h": "LAYOUTS.H"
+      },
+      "object": "SLOTS.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE SLOTS.C > COMPILE.TXT",
+      "build_directory": "U24",
+      "kind": "consolidated",
+      "c_functions": {
+        "resources/load.c": [
+          "setup_resource_slot",
+          "setup_resource_slot_even"
+        ]
+      }
+    },
+    {
+      "name": "resources/timing.c",
+      "input": "O0022.OBJ",
+      "sources": {
+        "resources/timing.c": "RDISK.C",
+        "include/timer.h": "TIMER.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "RDISK.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE RDISK.C > COMPILE.TXT",
+      "build_directory": "U25",
+      "kind": "organized"
+    },
+    {
+      "name": "resources/sample.c",
+      "input": "O0023.OBJ",
+      "sources": {
+        "resources/sample.c": "RSAMPLE.C",
+        "include/timer.h": "TIMER.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "RSAMPLE.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE RSAMPLE.C > COMPILE.TXT",
+      "build_directory": "U26",
+      "kind": "organized"
+    },
+    {
+      "name": "globals/sample.asm",
+      "input": "DSAMPLE.OBJ",
+      "sources": {
+        "globals/sample.asm": "SAMPLE.ASM"
+      },
+      "object": "SAMPLE.OBJ",
+      "command": "tasm /ml SAMPLE.ASM > COMPILE.TXT",
+      "build_directory": "U27",
+      "kind": "organized"
+    },
+    {
+      "name": "resources/load.c",
+      "input": "O0024.OBJ",
+      "sources": {
+        "resources/load.c": "RESOURCE.C",
+        "include/resource.h": "RESOURCE.H",
+        "include/ui.h": "UI.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "layouts.h": "LAYOUTS.H",
+        "files.h": "FILES.H"
+      },
+      "object": "RESOURCE.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE RESOURCE.C > COMPILE.TXT",
+      "build_directory": "U28",
+      "kind": "organized",
+      "c_functions": {
+        "resources/load.c": [
+          "setup_resource_read_file",
+          "setup_resource_write_file",
+          "setup_resource_load",
+          "setup_resource_load_packed",
+          "setup_resource_unpack"
+        ]
+      }
+    },
+    {
+      "name": "resources/prefixed.c",
+      "input": "O0025.OBJ",
+      "sources": {
+        "include/prefixed_resource.h": "H1.H",
+        "resources/prefixed.c": "PREFIX.C",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "layouts.h": "LAYOUTS.H",
+        "files.h": "FILES.H"
+      },
+      "object": "PREFIX.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE PREFIX.C > COMPILE.TXT",
+      "build_directory": "U29",
+      "kind": "organized"
+    },
+    {
+      "name": "resources/recording.c",
+      "input": "O0026.OBJ",
+      "sources": {
+        "resources/recording.c": "RECORD.C",
+        "include/recording.h": "RECORD.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "layouts.h": "LAYOUTS.H",
+        "files.h": "FILES.H"
+      },
+      "object": "RECORD.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE RECORD.C > COMPILE.TXT",
+      "build_directory": "U30",
+      "kind": "organized"
+    },
+    {
+      "name": "overlay settings",
+      "input": "O0027.OBJ",
+      "sources": {
+        "include/overlay.h": "OVERLAY.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "drivers/overlay.c": "SETTING.C",
+        "include/memory_overlay.h": "MEMORY.H"
+      },
+      "object": "SETTING.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE SETTING.C > COMPILE.TXT",
+      "build_directory": "U31",
+      "kind": "consolidated",
+      "c_functions": {
+        "drivers/overlay.c": [
+          "setup_overlay_set_setting"
+        ]
+      }
+    },
+    {
+      "name": "overlay loading",
+      "input": "O0028.OBJ",
+      "sources": {
+        "include/memory_overlay.h": "MEMORY.H",
+        "include/overlay.h": "OVERLAY.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "drivers/overlay.c": "OVERLAY.C"
+      },
+      "object": "OVERLAY.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE OVERLAY.C > COMPILE.TXT",
+      "build_directory": "U32",
+      "kind": "consolidated",
+      "c_functions": {
+        "drivers/overlay.c": [
+          "setup_overlay_load"
+        ]
+      }
+    },
+    {
+      "name": "graphics/palette.c",
+      "input": "O0029.OBJ",
+      "sources": {
+        "graphics/palette.c": "PALETTE.C",
+        "include/palette.h": "PALETTE.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "PALETTE.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE PALETTE.C > COMPILE.TXT",
+      "build_directory": "U33",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics/initialize.c",
+      "input": "O0030.OBJ",
+      "sources": {
+        "graphics/initialize.c": "GFXINIT.C",
+        "include/graphics_init.h": "GFXINIT.H",
+        "include/memory_initialize.h": "MEMORY.H",
+        "include/overlay.h": "OVERLAY.H",
+        "include/palette.h": "PALETTE.H",
+        "include/timer.h": "TIMER.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "GFXINIT.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE GFXINIT.C > COMPILE.TXT",
+      "build_directory": "U34",
+      "kind": "organized"
+    },
+    {
+      "name": "globals/graphics.asm",
+      "input": "DGFXINIT.OBJ",
+      "sources": {
+        "globals/graphics.asm": "GFXINIT.ASM"
+      },
+      "object": "GFXINIT.OBJ",
+      "command": "tasm /ml GFXINIT.ASM > COMPILE.TXT",
+      "build_directory": "U35",
+      "kind": "organized"
+    },
+    {
+      "name": "engine lifecycle: setup_file_cleanup",
+      "input": "O0031.OBJ",
+      "sources": {
+        "include/overlay.h": "OVERLAY.H",
+        "include/recording.h": "RECORD.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "engine/lifecycle.c": "CLEANUP.C",
+        "include/engine.h": "ENGINE.H"
+      },
+      "object": "CLEANUP.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE CLEANUP.C > COMPILE.TXT",
+      "build_directory": "U36",
+      "kind": "consolidated",
+      "c_functions": {
+        "engine/lifecycle.c": [
+          "setup_file_cleanup"
+        ]
+      }
+    },
+    {
+      "name": "graphics/font.c (setup_font_bind)",
+      "input": "O0032.OBJ",
+      "sources": {
+        "include/font.h": "FONT.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "graphics/font.c": "FONT.C"
+      },
+      "object": "FONT.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE FONT.C > COMPILE.TXT",
+      "build_directory": "U37",
+      "kind": "consolidated",
+      "c_functions": {
+        "graphics/font.c": [
+          "setup_font_bind"
+        ]
+      }
+    },
+    {
+      "name": "drivers/driver.c",
+      "input": "O0033.OBJ",
+      "sources": {
+        "include/driver.h": "DRIVER.H",
+        "include/memory_ops.h": "H7.H",
+        "include/resource.h": "RESOURCE.H",
+        "include/ui.h": "UI.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "drivers/driver.c": "TAIL.C",
+        "layouts.h": "LAYOUTS.H",
+        "files.h": "FILES.H"
+      },
+      "object": "TAIL.OBJ",
+      "command": "tasm /m2 /ml TAIL.ASM > ASMT.TXT",
+      "build_directory": "U38",
+      "kind": "consolidated",
+      "compiler_assembly": {
+        "command": "bcc -ml -S -IC:\\BC\\INCLUDE TAIL.C > CTAIL.TXT",
+        "assembly": "TAIL.ASM",
+        "local_call_padding": "trailing_nop"
+      }
+    },
+    {
+      "name": "globals/drivers.asm",
+      "input": "DDRIVER.OBJ",
+      "sources": {
+        "globals/drivers.asm": "DRIVER.ASM"
+      },
+      "object": "DRIVER.OBJ",
+      "command": "tasm /ml DRIVER.ASM > COMPILE.TXT",
+      "build_directory": "U39",
+      "kind": "organized"
+    },
+    {
+      "name": "diagnostics/errors.c",
+      "input": "O0034.OBJ",
+      "sources": {
+        "diagnostics/errors.c": "ERRORS.C",
+        "include/errors.h": "ERRORS.H",
+        "include/font.h": "FONT.H",
+        "include/termination.h": "H4.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "layouts.h": "LAYOUTS.H"
+      },
+      "object": "ERRORS.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE ERRORS.C > COMPILE.TXT",
+      "build_directory": "U40",
+      "kind": "organized"
+    },
+    {
+      "name": "globals/errors.asm",
+      "input": "DERRORS.OBJ",
+      "sources": {
+        "globals/errors.asm": "ERRORS.ASM"
+      },
+      "object": "ERRORS.OBJ",
+      "command": "tasm /ml ERRORS.ASM > COMPILE.TXT",
+      "build_directory": "U41",
+      "kind": "organized"
+    },
+    {
+      "name": "engine lifecycle: setup_engine_initialize",
+      "input": "O0035.OBJ",
+      "sources": {
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "engine/lifecycle.c": "ENGINE.C",
+        "include/engine.h": "ENGINE.H",
+        "include/overlay.h": "OVERLAY.H",
+        "include/recording.h": "RECORD.H"
+      },
+      "object": "ENGINE.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE ENGINE.C > COMPILE.TXT",
+      "build_directory": "U42",
+      "kind": "consolidated",
+      "c_functions": {
+        "engine/lifecycle.c": [
+          "setup_engine_initialize"
+        ]
+      }
+    },
+    {
+      "name": "engine lifecycle: setup_engine_int3f",
+      "input": "O0036.OBJ",
+      "sources": {
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "engine/lifecycle.c": "INT3F.C",
+        "include/engine.h": "ENGINE.H",
+        "include/overlay.h": "OVERLAY.H",
+        "include/recording.h": "RECORD.H"
+      },
+      "object": "INT3F.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE INT3F.C > COMPILE.TXT",
+      "build_directory": "U43",
+      "kind": "consolidated",
+      "c_functions": {
+        "engine/lifecycle.c": [
+          "setup_engine_int3f"
+        ]
+      }
+    },
+    {
+      "name": "platform/bios_modes.c",
+      "input": "O0037.OBJ",
+      "sources": {
+        "platform/bios_modes.c": "MODES.C",
+        "include/bios_modes.h": "MODES.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H"
+      },
+      "object": "MODES.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE MODES.C > COMPILE.TXT",
+      "build_directory": "U44",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics geometry",
+      "input": "O0038.OBJ",
+      "sources": {
+        "include/font.h": "FONT.H",
+        "graphics/geometry.c": "GEOMETRY.C",
+        "include/geometry.h": "GEOMETRY.H",
+        "include/text.h": "TEXT.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "layouts.h": "LAYOUTS.H"
+      },
+      "object": "GEOMETRY.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE GEOMETRY.C > COMPILE.TXT",
+      "build_directory": "U45",
+      "kind": "consolidated",
+      "c_functions": {
+        "graphics/geometry.c": [
+          "setup_geometry_wait",
+          "setup_geometry_prompt_set",
+          "setup_geometry_paging_enable",
+          "setup_geometry_paging_disable",
+          "setup_geometry_select",
+          "setup_geometry_select_clear",
+          "setup_geometry_clear",
+          "setup_geometry_number",
+          "setup_geometry_print",
+          "setup_geometry_scroll",
+          "setup_geometry_flush",
+          "setup_geometry_decode_pair",
+          "setup_geometry_next_character"
+        ]
+      }
+    },
+    {
+      "name": "graphics window overlays",
+      "input": "O0039.OBJ",
+      "sources": {
+        "include/font.h": "FONT.H",
+        "include/text.h": "TEXT.H",
+        "config.h": "CONFIG.H",
+        "abi.h": "ABI.H",
+        "layouts.h": "LAYOUTS.H",
+        "graphics/geometry.c": "WINDOW.C",
+        "include/geometry.h": "GEOMETRY.H"
+      },
+      "object": "WINDOW.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE WINDOW.C > COMPILE.TXT",
+      "build_directory": "U46",
+      "kind": "consolidated",
+      "c_functions": {
+        "graphics/geometry.c": [
+          "setup_overlay_window",
+          "setup_overlay_reset"
+        ]
+      }
+    },
+    {
+      "name": "platform/subsystem.asm",
+      "input": "O0040.OBJ",
+      "sources": {
+        "platform/subsystem.asm": "SUBSYS.ASM"
+      },
+      "object": "SUBSYS.OBJ",
+      "command": "tasm /ml SUBSYS.ASM > COMPILE.TXT",
+      "build_directory": "U47",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/dos_text.asm",
+      "input": "O0041.OBJ",
+      "sources": {
+        "platform/dos_text.asm": "DOSTEXT.ASM"
+      },
+      "object": "DOSTEXT.OBJ",
+      "command": "tasm /ml DOSTEXT.ASM > COMPILE.TXT",
+      "build_directory": "U48",
+      "kind": "organized"
+    },
+    {
+      "name": "resources/lcw.asm",
+      "input": "O0042.OBJ",
+      "sources": {
+        "resources/lcw.asm": "LCW.ASM"
+      },
+      "object": "LCW.OBJ",
+      "command": "tasm /ml LCW.ASM > COMPILE.TXT",
+      "build_directory": "U49",
+      "kind": "organized"
+    },
+    {
+      "name": "storage/drives.asm",
+      "input": "O0043.OBJ",
+      "sources": {
+        "storage/drives.asm": "DRIVES.ASM"
+      },
+      "object": "DRIVES.OBJ",
+      "command": "tasm /ml DRIVES.ASM > COMPILE.TXT",
+      "build_directory": "U50",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics/raster.asm",
+      "input": "O0044.OBJ",
+      "sources": {
+        "graphics/raster.asm": "RASTER.ASM"
+      },
+      "object": "RASTER.OBJ",
+      "command": "tasm /ml RASTER.ASM > COMPILE.TXT",
+      "build_directory": "U51",
+      "kind": "organized"
+    },
+    {
+      "name": "input/mouse.asm",
+      "input": "O0045.OBJ",
+      "sources": {
+        "input/mouse.asm": "MINPUT.ASM"
+      },
+      "object": "MINPUT.OBJ",
+      "command": "tasm /ml MINPUT.ASM > COMPILE.TXT",
+      "build_directory": "U52",
+      "kind": "organized"
+    },
+    {
+      "name": "globals/mouse.asm",
+      "input": "DMOUSE.OBJ",
+      "sources": {
+        "globals/mouse.asm": "MOUSE.ASM"
+      },
+      "object": "MOUSE.OBJ",
+      "command": "tasm /ml MOUSE.ASM > COMPILE.TXT",
+      "build_directory": "U53",
+      "kind": "organized"
+    },
+    {
+      "name": "input/keyboard.asm",
+      "input": "O0046.OBJ",
+      "sources": {
+        "input/keyboard.asm": "INPUT.ASM"
+      },
+      "object": "INPUT.OBJ",
+      "command": "tasm /ml INPUT.ASM > COMPILE.TXT",
+      "build_directory": "U54",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics/sprite.asm",
+      "input": "O0047.OBJ",
+      "sources": {
+        "graphics/sprite.asm": "SPRITE.ASM"
+      },
+      "object": "SPRITE.OBJ",
+      "command": "tasm /ml SPRITE.ASM > COMPILE.TXT",
+      "build_directory": "U55",
+      "kind": "organized"
+    },
+    {
+      "name": "memory/copy.asm",
+      "input": "O0048.OBJ",
+      "sources": {
+        "memory/copy.asm": "MEMOPS.ASM"
+      },
+      "object": "MEMOPS.OBJ",
+      "command": "tasm /ml MEMOPS.ASM > COMPILE.TXT",
+      "build_directory": "U56",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics/console.asm",
+      "input": "O0049.OBJ",
+      "sources": {
+        "graphics/console.asm": "CONONLY.ASM"
+      },
+      "object": "CONONLY.OBJ",
+      "command": "tasm /ml CONONLY.ASM > COMPILE.TXT",
+      "build_directory": "U57",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics/cursor.asm",
+      "input": "O0050.OBJ",
+      "sources": {
+        "graphics/cursor.asm": "CURSOR.ASM"
+      },
+      "object": "CURSOR.OBJ",
+      "command": "tasm /ml CURSOR.ASM > COMPILE.TXT",
+      "build_directory": "U58",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/mouse_position.asm",
+      "input": "O0051.OBJ",
+      "sources": {
+        "platform/mouse_position.asm": "MOUSEPOS.ASM"
+      },
+      "object": "MOUSEPOS.OBJ",
+      "command": "tasm /ml MOUSEPOS.ASM > COMPILE.TXT",
+      "build_directory": "U59",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics/palette.asm",
+      "input": "O0052.OBJ",
+      "sources": {
+        "graphics/palette.asm": "DACCORE.ASM"
+      },
+      "object": "DACCORE.OBJ",
+      "command": "tasm /ml DACCORE.ASM > COMPILE.TXT",
+      "build_directory": "U60",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/random.asm",
+      "input": "O0053.OBJ",
+      "sources": {
+        "platform/random.asm": "RNG.ASM"
+      },
+      "object": "RNG.OBJ",
+      "command": "tasm /ml RNG.ASM > COMPILE.TXT",
+      "build_directory": "U61",
+      "kind": "organized"
+    },
+    {
+      "name": "graphics/font_draw.asm",
+      "input": "O0054.OBJ",
+      "sources": {
+        "graphics/font_draw.asm": "FONTDRAW.ASM"
+      },
+      "object": "FONTDRAW.OBJ",
+      "command": "tasm /ml FONTDRAW.ASM > COMPILE.TXT",
+      "build_directory": "U62",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/clock.asm",
+      "input": "O0055.OBJ",
+      "sources": {
+        "platform/clock.asm": "CLOCK.ASM"
+      },
+      "object": "CLOCK.OBJ",
+      "command": "tasm /ml CLOCK.ASM > COMPILE.TXT",
+      "build_directory": "U63",
+      "kind": "organized"
+    },
+    {
+      "name": "resources/decoder.asm",
+      "input": "O0056.OBJ",
+      "sources": {
+        "resources/decoder.asm": "DECODER.ASM"
+      },
+      "object": "DECODER.OBJ",
+      "command": "tasm /ml DECODER.ASM > COMPILE.TXT",
+      "build_directory": "U64",
+      "kind": "organized"
+    },
+    {
+      "name": "platform/retrace.asm",
+      "input": "O0057.OBJ",
+      "sources": {
+        "platform/retrace.asm": "RETRACE.ASM"
+      },
+      "object": "RETRACE.OBJ",
+      "command": "tasm /ml RETRACE.ASM > COMPILE.TXT",
+      "build_directory": "U65",
+      "kind": "organized"
+    },
+    {
+      "name": "globals/bss.asm",
+      "input": "O0059.OBJ",
+      "sources": {
+        "globals/bss.asm": "APPBSS.ASM"
+      },
+      "object": "APPBSS.OBJ",
+      "command": "tasm /ml APPBSS.ASM > COMPILE.TXT",
+      "build_directory": "U66",
+      "kind": "organized"
+    },
+    {
+      "name": "engine lifecycle overlay state",
+      "input": "O0061.OBJ",
+      "sources": {
+        "config.h": "H1.H",
+        "abi.h": "ABI.H",
+        "engine/lifecycle.c": "OVLHND.C",
+        "include/engine.h": "ENGINE.H",
+        "include/overlay.h": "OVERLAY.H",
+        "include/recording.h": "RECORD.H"
+      },
+      "object": "OVLHND.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE OVLHND.C > COMPILE.TXT",
+      "build_directory": "U67",
+      "kind": "consolidated",
+      "c_variables": {
+        "engine/lifecycle.c": [
+          "setup_engine_overlay_handle"
+        ]
+      }
+    },
+    {
+      "name": "storage state: setup_file_slots",
+      "input": "O0062.OBJ",
+      "sources": {
+        "config.h": "H1.H",
+        "abi.h": "ABI.H",
+        "layouts.h": "LAYOUTS.H",
+        "storage/state.c": "SLOTDATA.C",
+        "files.h": "FILES.H"
+      },
+      "object": "SLOTDATA.OBJ",
+      "command": "bcc -ml -c -IC:\\BC\\INCLUDE SLOTDATA.C > COMPILE.TXT",
+      "build_directory": "U68",
+      "kind": "consolidated",
+      "c_variables": {
+        "storage/state.c": [
+          "setup_file_slots"
+        ]
+      }
+    }
+  ],
+  "organization": "Logical subsystems; native unit mapping is a build compatibility constraint."
+}

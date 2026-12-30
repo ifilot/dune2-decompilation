@@ -1,0 +1,15 @@
+# Results of the build
+/build/
+
+# Borland C++ 3.1 and the original game are proprietary: never commit them
+/toolchain/
+/original/
+*.[eE][xX][eE]
+*.[cC][oO][mM]
+*.[oO][bB][jJ]
+*.[lL][iI][bB]
+*.[pP][aA][kK]
+*.[dD][iI][pP]
+*.[zZ][iI][pP]
+
+__pycache__/

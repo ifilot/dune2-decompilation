@@ -1,0 +1,552 @@
+WHAT WESTWOOD CHANGED FROM v1.0 TO v1.07, AND WHY
+=================================================
+Written on 2026-12-26. Both programs are built byte for byte from our
+sources (make dune2-v1.0 dune2-v1.07);
+src/dune2-v107 holds only the files that differ. What is said here is
+read from those sources and from the files in the PAK archives of both
+versions. Seen in both programs in play: the
+saboteur, shooting at aircraft, the price of repairs, the storage of the
+silo, the key G, the countdown at T-0, the switched-off lines, the
+warning of sandworms for Atreides and the corner of the map. The rest is
+from reading.
+
+"Why" is our judgement. certain: the change does what is said and the
+fault can be read in v1.0. likely: the code supports it. guess: no more
+than that. The letter names the part of v107-changes-code.txt with the
+routines and the evidence; "data" means the files of the game.
+
+Mission numbers are those a player counts. Scenario files: 1 is mission
+1, 2 to 4 mission 2, 5 to 7 mission 3, 8 to 10 mission 4, 11 to 13
+mission 5, 14 to 16 mission 6, 17 to 19 mission 7, 20 and 21 mission 8,
+22 mission 9.
+
+1  Balance
+----------
+* Computer units lose their firepower bonus [E]
+    v1.0   an eighth more damage and an eighth less time between shots,
+           about 29% more fire
+    v1.07  same as yours
+    why    Fairer fights; other changes also ease the early missions.
+           (likely)
+* Ornithopter hit points [D]
+    v1.0   10
+    v1.07  25
+    why    It can now be shot at from the ground, and a few shots killed
+           it at 10. (likely)
+* Sonic Tank [D]
+    v1.0   range 9, damage 65
+    v1.07  range 8, damage 60
+    why    It was a little too strong. (likely)
+* Turret damage [C]
+    v1.0   rocket 40, shell 25
+    v1.07  rocket 30, shell 20
+    why    Turrets become slightly easier to attack. (likely)
+* Rockets of the rocket turret [D]
+    v1.0   speed 200
+    v1.07  speed 160
+    why    Goes with aircraft becoming targets. (likely)
+* Repairing a building [C]
+    v1.0   from half strength about the price of the building: windtrap
+           280, heavy factory 560
+    v1.07  a fifth of that or less: windtrap 40, heavy factory 100
+    why    A full repair used to cost more than a new building. (likely)
+* Repairing the palace [C]
+    v1.0   800 credits from half strength
+    v1.07  free
+    why    A rounding accident: with the new price the cost per step
+           rounds down to 0 for 1000 hit points. (certain)
+* Computer income from spice [C]
+    v1.0   10 credits per unit
+    v1.07  6 to 9 at random; you still get 7
+    why    Brings the computer close to your own yield. (likely)
+* Computer production speed [C]
+    v1.0   always full
+    v1.07  37% in mission 1, 8% more each mission, full speed in mission
+           9
+    why    Easier first missions, and a counterweight to better
+           rebuilding. (likely)
+* Starport prices [A]
+    v1.0   50 to 170% of normal
+    v1.07  40 to 160%
+    why    The average is now exactly the normal price; it was 10%
+           above. (likely)
+* Sandworms and saboteurs at once [D]
+    v1.0   3 of each
+    v1.07  2 of each
+    why    Fewer worms is balance. Both moved to other places in the
+           unit list so that saboteurs can be drawn. (likely)
+* A sandworm leaves after [D]
+    v1.0   5 attacks
+    v1.07  3 attacks
+    why    Worms do less harm in total. (likely)
+* Pause of a sandworm after an attack [E]
+    v1.0   10 seconds
+    v1.07  1 second
+    why    120 looks like a number meant in ticks but counted in script
+           rounds. (guess)
+* What a sandworm hunts [D]
+    v1.0   a working harvester counts four times, near or far
+    v1.07  a harvester counts no more than others; prey within 2 tiles
+           counts double
+    why    Harvesters are a little safer. (likely)
+
+2  Computer opponent
+--------------------
+* Rebuilding lost buildings [C]
+    v1.0   only possible next to one of your buildings, by mistake;
+           elsewhere it took its money back and tried again
+    v1.07  anywhere, and without needing the required buildings or
+           upgrades
+    why    The test for a building site asked for a neighbour belonging
+           to the player, whoever was building. (certain)
+* Construction yard in mission 2 [data]
+    v1.0   none for the enemy
+    v1.07  one for the enemy
+    why    Without a yard the computer cannot rebuild at all. (likely)
+* Kamikaze teams [D]
+    v1.0   could gather at the top edge of the map and stay there
+    v1.07  attack at once
+    why    Works around the wrong gathering point; the faulty line
+           itself is still there. (likely)
+* Computer harvesters without spice nearby [E]
+    v1.0   look 20 tiles around
+    v1.07  look 20, then 40, then 60 tiles around, and go back to work
+           by themselves
+    why    They stood idle once the nearby spice was gone. (likely)
+* Carryalls that deliver units [D]
+    v1.0   the computer kept every one
+    v1.07  it flies off after the delivery
+    why    The computer collected free carryalls, which filled the
+           places it shares with ornithopters. (likely)
+* A lost harvester [D]
+    v1.0   not replaced while another was being built in the factory
+    v1.07  replaced
+    why    A house without money got no help. (likely)
+* Saboteurs in attack teams [D]
+    v1.0   taken as ordinary members
+    v1.07  left out
+    why    They have a task of their own. (likely)
+* Fremen called by an Atreides palace [H]
+    v1.0   ignored enemy buildings; enemies did not see the Fremen at
+           first
+    v1.07  attack buildings you have found; enemies can aim at them at
+           once
+    why    Buildings were never marked as seen for the Fremen. (likely)
+
+3  Units and orders
+-------------------
+* Shooting at aircraft [D E]
+    v1.0   no unit picked an aircraft as its target; a computer unit
+           only shot back at one that had hit it
+    v1.07  troopers, the single trooper and the launcher do; aircraft
+           need no exact aim. The enemy can pick any of yours, you only
+           those that took off from ground you had uncovered
+    why    A new ability: the unit table got two new flags for it.
+           (certain)
+* Saboteurs on the map [H D]
+    v1.0   never drawn, not even for their owner
+    v1.07  drawn
+    why    The drawing loop began behind their places in the unit list.
+           (likely)
+* Order keys [F]
+    v1.0   A, G, H, R fixed on the four buttons, so G meant Move and
+           nothing meant Guard
+    v1.07  the first letter of each order
+    why    The fixed keys fit an older set of orders. (guess)
+* Range to a building [E]
+    v1.0   units fired from up to 1.5 tiles too far, or stood in front
+           of a factory without firing
+    v1.07  one measure for moving and firing
+    why    Two routines measured the distance in different ways.
+           (likely)
+* Damaged units looking for repair [E]
+    v1.0   went to the first free repair bay in the list
+    v1.07  go to the nearest one
+    why    Saves a long drive. (certain)
+* Harvesters at the edge of the map [H]
+    v1.0   could count spice on the opposite edge as nearby
+    v1.07  look inside the map only
+    why    The search ran past the edge. (likely)
+* Turrets and dead targets [C D]
+    v1.0   went on aiming at a unit that was gone
+    v1.07  forget it at once
+    why    The number could already belong to another unit. (certain)
+* Run-over infantry [D]
+    v1.0   stayed selected and stayed a target while dying
+    v1.07  forgotten at once
+    why    Nobody should shoot at the dead. (likely)
+* A saboteur's route [D]
+    v1.0   could lead through a wall of his own side, which he then blew
+           up
+    v1.07  only through enemy walls
+    why    A fault put right. (likely)
+* Units inside a building that is destroyed [C]
+    v1.0   kept their places in the unit list for good
+    v1.07  removed
+    why    The list slowly filled up. (certain)
+* Units leaving a building [C]
+    v1.0   could be put on the edge of a mountain
+    v1.07  not any more
+    why    Vehicles got stuck there. (likely)
+* Units taken over by a deviator [E]
+    v1.0   losing your own one gave you points
+    v1.07  counts as your loss
+    why    The game asked which side it fought for, not who owns it.
+           (likely)
+* Damaged harvester [D]
+    v1.0   did not smoke, and could turn into mouse pointers while dying
+    v1.07  smokes, and shows a wreck
+    why    It had picture number 0, which is a mouse pointer. (certain)
+* Death of a saboteur [E]
+    v1.0   as a vehicle, without a cry
+    v1.07  as infantry, with a cry
+    why    A fault put right. (likely)
+
+4  Starport and frigate
+-----------------------
+* "Frigate arrival in T-0" [H]
+    v1.0   the countdown could stay at 0 until the next order
+    v1.07  tried again after 3 seconds
+    why    If every starport was busy at that moment, nothing set the
+           countdown again. (certain)
+* Stock of the starport [H]
+    v1.0   one more unit in every pass of the game loop, without limit
+    v1.07  one random unit every 30 seconds, up to 10 of a type
+    why    60 times 600 does not fit in a 16-bit number and became
+           negative. (certain)
+* Units offered [C]
+    v1.0   often fewer than in stock
+    v1.07  the full number
+    why    The search for free places stopped one round too early.
+           (certain)
+* Which starport gets the delivery [H C]
+    v1.0   the first free one in the list
+    v1.07  the one where you ordered
+    why    Matters with two starports. (likely)
+* Frigate strength [D E H]
+    v1.0   500 hit points, but it could not really die
+    v1.07  100, and it can be destroyed by script
+    why    Explosions no longer harm it at all, so a paid delivery is
+           safe. (likely)
+* Starport lost during a delivery [E]
+    v1.0   one more try, then the frigate flew off
+    v1.07  looks for another starport, or sets its load down on the spot
+    why    Your paid units are not lost. (likely)
+* Orders that cannot be delivered [C]
+    v1.0   money gone
+    v1.07  money back
+    why    See also the new mistakes below. (certain)
+
+5  Buildings
+------------
+* Building limit [C]
+    v1.0   80 for everything
+    v1.07  79 for buildings, plus 3 places kept for a wall and two kinds
+           of slab
+    why    You can still lay slabs and walls when the map is full.
+           (certain)
+* Spice silo [data]
+    v1.0   holds 1005
+    v1.07  holds 1000
+    why    Tidying: the refinery still holds 1005. (guess)
+* Buildings that also counted as units [C]
+    v1.0   a house could reach its unit limit too early
+    v1.07  counted apart
+    why    Both were added to the same counter. (certain)
+* Repair bay that ran out of money [C]
+    v1.0   could stay on hold with the vehicle inside
+    v1.07  goes on when there are credits
+    why    A fault put right. (likely)
+* Pictures of the hi-tech factory and repair bay [data]
+    v1.0   25 different tiles each
+    v1.07  19 and 21
+    why    Ten tiles fewer in the file; the heavy factory did not
+           change. (guess)
+
+6  Missions
+-----------
+* Mission 5, all houses [data]
+    v1.0   more enemy units
+    v1.07  4 to 12 fewer, mostly quads
+    why    The step from mission 4 was steep. (guess)
+* Mission 9, all houses [data]
+    v1.0   25 units for each enemy
+    v1.07  20 units for each enemy
+    why    Three enemies at once fill the unit list. (guess)
+* Your unit limit [data]
+    v1.0   16 to 20 in Atreides missions 1 to 4 and a few others
+    v1.07  25
+    why    Evens out the houses. (guess)
+* Corners of the map [B H]
+    v1.0   the lower right corner uncovered at the start of big maps
+    v1.07  stays dark
+    why    Reinforcements that wait off the map uncovered the tile their
+           empty position pointed to. (certain)
+* Reinforcement carryalls [E]
+    v1.0   could hang at the edge of the map for ever
+    v1.07  choose another place to land
+    why    One routine accepted a tile outside the map, the next refused
+           it. (certain)
+* Enemy units outside the map [B]
+    v1.0   four units in mission 7 nobody could reach
+    v1.07  removed when the mission loads
+    why    They stand one column past the edge. (likely)
+* Sandworm warning for the Atreides [H]
+    v1.0   none, because the worms belong to the allied Fremen
+    v1.07  given
+    why    A fault put right. (likely)
+
+7  Screens, texts and sound
+---------------------------
+* German and French [F G I]
+    v1.0   English only
+    v1.07  set in DUNE.CFG, or with GER or FRE behind the program name
+    why    The European versions. Many other changes serve this:
+           pictures with words, wider buttons, accented letters.
+           (certain)
+* Repair button [F I]
+    v1.0   always blinks red
+    v1.07  blinks at half strength or less
+    why    A warning instead of decoration. (likely)
+* Mentat's help [F]
+    v1.0   the game clock ran on while you read
+    v1.07  the clock stands
+    why    All timers were overdue when you came back. (likely)
+* Spice holds [F]
+    v1.0   a silo could show more than its maximum
+    v1.07  never more than the maximum
+    why    Repair of the display. (certain)
+* Friend and enemy counts of the outpost [D H]
+    v1.0   drifted, even below zero
+    v1.07  counted afresh each time
+    why    Adding and subtracting asked different questions. (certain)
+* Mentat's list [data]
+    v1.0   has Sardaukar and Frigate
+    v1.07  both gone
+    why    You can build neither. (guess)
+* Names and advice [data]
+    v1.0   Missile Tank; slabs "four by four"
+    v1.07  Rocket Tank; "two by two"
+    why    A slab area of four by four was a mistake in the text.
+           (likely)
+* Atreides mentat [F data]
+    v1.0   a few stray pixels
+    v1.07  clean; the Ordos mentat got new eyelids
+    why    Touch-up. (certain)
+* Gun turret facing north-east [C data]
+    v1.0   12 wrong pixels
+    v1.07  repaired
+    why    Touch-up. (certain)
+* Fremen colours [data]
+    v1.0   darker brown
+    v1.07  brighter, 6 colours
+    why    Easier to see on sand. (guess)
+* Letters C, E, F and L of the small font [data]
+    v1.0   7 pixels wide
+    v1.07  6 pixels wide
+    why    More text fits. (likely)
+* Introduction: "There are no set..." [A]
+    v1.0   0.9 seconds
+    v1.07  2.7 seconds
+    why    Nobody could read it in time. (likely)
+* Emperor's scene [A data]
+    v1.0   49 frames
+    v1.07  27 frames
+    why    Smaller file; it plays as long as before. (likely)
+* Music and sound switched off [I]
+    v1.0   still heard in the introduction and menu
+    v1.07  off there too
+    why    The options were read too late. (likely)
+* Credits [G]
+    v1.0   text in the program, written to disk as a file first
+    v1.07  read from the game files
+    why    Translation. It also ends a memory fault. (likely)
+
+8  Results and Hall of Fame
+---------------------------
+* Ranks [I]
+    v1.0   10; "Scourge of Dune" from 500 points, "Ruler of Arrakis"
+           from 700
+    v1.07  12; Warlord from 500, Chief Warlord from 700, Ruler of
+           Arrakis from 1000, Emperor from 1400
+    why    More room at the top. (guess)
+* Time bonus of a win [I]
+    v1.0   36 minutes times mission + 1
+    v1.07  45 minutes times mission
+    why    The old formula counted a mission too many. (likely)
+* Names in the Hall of Fame [I]
+    v1.0   up to 25 letters, in practice 4 to 18 depending on your rank
+    v1.07  5 letters
+    why    A rank in German or French needs the space. (guess)
+
+9  Saved games
+--------------
+* A v1.0 saved game [B]
+    v1.0   -
+    v1.07  house and mission are taken from it, and the mission starts
+           again with a warning
+    why    Numbers in the old files mean something else now. (guess)
+* Scripts that had stopped [B]
+    v1.0   ran on at a wrong place after loading
+    v1.07  stay stopped
+    why    An empty pointer was saved as if it were a place. (certain)
+* A stuck frigate order [B]
+    v1.0   still stuck after loading
+    v1.07  arrives
+    why    A fault put right. (likely)
+* Description of a saved game [F]
+    v1.0   60 characters
+    v1.07  50 characters
+    why    Fits the window with wider buttons. (guess)
+
+10  Questions about the manual
+-----------------------------
+* Number of different questions [F]
+    v1.0   25, only about buildings
+    v1.07  100, also about units
+    why    A short list of answers no longer helps. The check itself is
+           the same in both versions. (guess)
+
+11  Under the hood
+-----------------
+* Reading mission files [G]
+    v1.0   copied and trimmed every line for each value
+    v1.07  searches the text itself
+    why    Faster loading, by the look of it; I measured no times.
+           (likely)
+* Memory check at the start [G]
+    v1.0   forgot the sound drivers
+    v1.07  counts them
+    why    Fewer failures on machines with little memory. (likely)
+* Saving a running game as a mission file [B]
+    v1.0   2139 bytes of unused editor code
+    v1.07  removed
+    why    Nothing in the game called it. (likely)
+* Formats of animations and sprites [A I]
+    v1.0   -
+    v1.07  animations can carry a palette; sprite files can pass 64 KB
+    why    Westwood's shared library moved on. Dune II uses neither.
+           (likely)
+
+12  Mistakes that are new in v1.07
+-----------------------------------
+By reading, not seen in play unless it is said above.
+
+* Sonic blasts and walls [D]: The game works out whether a wall should
+  fall, then does nothing with the answer.
+* Sandworm next to a moving trike or quad [D]: The score of the prey
+  overflows and turns negative, so the worm passes over it.
+* Switched-off lines in mission files [G]: ";" no longer starts a
+  comment. Westwood switched off two sandworms in one version of
+  Harkonnen mission 4, and they are still loaded. Old reinforcement
+  lines in four more mission files came back to life the same way: ten
+  each, of which only the last can arrive while the others use up places
+  in the unit list.
+* Range to a building [E]: The building's size is looked up with the
+  unit's type number, so the range is off by up to 1.5 tiles.
+* Your score against the enemy's [C]: After each load of enemy spice
+  your harvest total is copied into the enemy's.
+* "Place it" label [F]: It shares its colour with "Repair", so it
+  stopped blinking as well.
+* Refund at the starport [C]: You get the list price instead of the
+  price you paid, and only for one unit of each type.
+* Outpost counts [D]: The last unit in the list is not counted.
+* Enemy aircraft that take off in the dark [D H]: Troopers and launchers
+  can pick aircraft now, but a flying aircraft never counts as seen.
+  Only one that took off from uncovered ground does; the others can fly
+  over your troopers unharmed.
+* Harvesters lifted to a refinery [E]: The nearest one is searched for,
+  but a leftover line still takes the first.
+* Destroyed construction yard [C]: The building in work inside it is
+  destroyed too, but its place is never freed.
+
+13  The claims of players
+--------------------------
+A thread in the forum of dune2k.com (topic 20343, "Differences between
+Dune II v1.0 and v1.07", 2009 to 2017) lists what players saw by playing
+both versions. In our words, with the result: 24 are right, 7 partly, 1
+is wrong.
+
+ 1 "Frigate arrival in T-0" fixed: RIGHT. The countdown is always set
+   again now.
+ 2 Starport numbers of the scenario are used correctly: RIGHT. They were
+   read correctly before too, but an overflow added stock all the time.
+ 3 Carryall with reinforcements stuck at the edge fixed: RIGHT. Landing
+   places outside the map are refused.
+ 4 Fault on the Atreides mentat screen fixed: RIGHT. A handful of pixels
+   in two picture files.
+ 5 Broken gun turret frame fixed: RIGHT. One tile, facing north-east, 12
+   pixels.
+ 6 Corners no longer uncovered at the start: RIGHT. One corner, the
+   lower right. The upper left one belongs to loaded games.
+ 7 Errors in the briefings fixed: RIGHT. Among them "four by four"
+   slabs.
+ 8 The computer rebuilds more actively: RIGHT. In v1.0 a mistake allowed
+   it only next to your buildings.
+ 9 Repair costs less: RIGHT. A fifth of the old price.
+10 Palace repair is free, a bug: RIGHT. The cost rounds down to 0.
+11 At most 80 buildings instead of 81: PARTLY RIGHT. One fewer is right,
+   but it is 79 instead of 80.
+12 Slabs and walls can be built at the limit: RIGHT. Three places are
+   kept for them.
+13 The saboteur is visible: RIGHT. v1.0 never drew him.
+14 At most 2 saboteurs instead of 3: RIGHT. For all houses together.
+15 Ornithopter 25 hit points instead of 10: RIGHT.
+16 Troopers and launchers can hit aircraft: RIGHT. The single trooper
+   too, and carryalls are targets as well. Your units leave alone an
+   enemy aircraft that took off from ground you had not uncovered. Seen
+   in play.
+17 At most 2 sandworms instead of 3: RIGHT.
+18 A sandworm leaves after 3 units instead of 4: PARTLY RIGHT. 3 is
+   right, but v1.0 allows 5. It counts attacks, also missed ones, and a
+   badly hurt worm leaves sooner.
+19 Turrets no longer ignore Fremen and sandworms: PARTLY RIGHT. True for
+   enemy turrets when you play Atreides. For the other two houses I
+   found no change.
+20 Repair flashes only below 50%: RIGHT. At exactly half it still
+   flashes.
+21 Orders by the first letter of their name: RIGHT. For all orders of
+   all units.
+22 Wormsign for the Atreides: RIGHT.
+23 Two more ranks, Chief Warlord and Emperor: PARTLY RIGHT. 12 instead
+   of 10, but three names are new and "Scourge of Dune" is gone.
+24 Fremen colours a bit brighter: RIGHT. Six colours of the palette.
+25 Fewer frames for heavy factory, repair facility, high-tech: PARTLY
+   RIGHT. Right for two. The heavy factory is unchanged, as a later post
+   suspected.
+26 Sardaukar and Frigate gone from the mentat's list: RIGHT.
+27 C, E, F, L one pixel narrower: RIGHT. Small letters too.
+28 Silo 1000 instead of 1005, refinery unchanged: RIGHT.
+29 Longer Hall of Fame names in v1.0, depending on the title: RIGHT. 25
+   letters at most then, 5 now. The poster's guess about the title is
+   right.
+30 A building finished by a captured yard belongs to the old owner:
+   PARTLY RIGHT. True for v1.0. By the code v1.07 does not fix it.
+31 Power of a captured windtrap is not counted: WRONG. It is counted in
+   both versions. A damaged windtrap gives only half, and the panel can
+   mislead.
+32 Graphics files have a longer header: PARTLY RIGHT. Animations: two
+   bytes longer. Sprite files changed elsewhere: 4 bytes per picture in
+   their list instead of 2.
+
+14  The files of the game
+------------------------
+Equal in both versions: ATRE, HARK, ORDOS, MERC, INTROVOC, SOUND and
+VOC.PAK, so voices, sounds and music did not change.
+* Animations: 73 of 74 differ only in the header, 10 bytes for 8.
+  EFINALA.WSA has 27 frames for 49. FRIGATE.WSA is gone.
+* Pictures with words are now one file for each language (CHOAM, BTTN,
+  AND, MENTAT, MISC, TITLE, HERALD .ENG).
+* Scripts BUILD.EMC, UNIT.EMC and TEAM.EMC changed, see part E of
+  v107-changes-code.txt.
+* Fonts have the letters with accents: NEW6P and NEW8P 226 characters
+  for 128, INTRO 174 for 128.
+* Palette: only the colours 192 to 197, the Fremen.
+* Scenarios: units have new numbers (from 22, sandworms 16 and 17).
+  Construction yards for the enemy in A002 to A004, H002 to H004 and
+  O002 to O004. In H014 an Ordos starport is gone; O014 has two rocket
+  turrets more. Fewer units in 11 to 13: A 4, 5, 8; H 12, 12, 11; O 9,
+  6, 10. MaxUnit 25 for the player in A001 to A010 (16 and 20) and, for
+  one house each or both, H010, O009 and O021; 20 for 25 for the three
+  enemies in A022, H022 and O022.
+

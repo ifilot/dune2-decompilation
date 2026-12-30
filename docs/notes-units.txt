@@ -1,0 +1,139 @@
+Units: unit.c, unitscr.c, unitpool.c, unitdata.c, path.c
+========================================================
+
+What the notes of the recovery say about these files and the comments
+of the sources do not. How to read these notes: README.md. Addresses are segment:offset of the resident image.
+Nothing here was run unless a line says so.
+
+  unit.c      row 33   17BE:0004..35CC   DS:597E..59DE
+  unitscr.c   row 32   1508:0003..2B63   DS:5852..597D, 8EF8..8F1F
+  unitpool.c  row 17   0DBC:0000..05F9   DS:318C..3191, 7B12..7CAF
+  unitdata.c  row 12   0CA3:0007..0052, with far row 161,
+                       2BB5:0000..097D, strings DS:2F60..3106
+  path.c      row 22   10CF:000B..0687   DS:3326..333D, 82B8..82C1
+
+
+unit.c (row 33)
+---------------
+One C file of 39 routines in address order, compiled by bcc directly.
+Confirmed by the calls inside the file: of 81, the 24 to an earlier
+routine are PUSH CS, CALL and the 57 to a later one NOP, PUSH CS, CALL.
+TASM would put the NOP behind the CALL.
+
+Compiler options. Borland C++ 3.1 joins equal instruction runs that end
+in a jump to the same place, and it does so differently when line
+numbers are recorded. With plain -ml the file has the right size, but
+  unit_enter (2AC9)     has 769 bytes for 767: the call of unit_remove
+                        keeps its own POP CX, POP CX instead of jumping
+                        to the pair at 2C8D;
+  choose_target (330F)  has 274 bytes for 276: one of the two JMP 3371
+                        at 33ED and 33EF is missing.
+-v gives the same bytes as -y. -O changes most routines. -B (through
+TASM) gives the right choose_target but moves the NOP of the forward
+calls and changes a jump size in prey_score (1420). So the original was
+built with line numbers or debug information, without -O (supported).
+
+unit_enter: the part for an enemy building must be the else of the
+allied test, with the return of the saboteur inside it. With a return
+at the end of the allied part and the rest at the outer level, the
+compiler joins the two calls of unit_free, and the code is 13 bytes
+shorter with -y, 11 without.
+
+No far call reaches unit_move, unit_target, prey_score, unit_store and
+unit_untarget (byte search of the EXE). They may have been static; the
+bytes do not show it. unit_action_button is reached only through the
+pointers in the widget records (widgdata.c, far segment 2CEA).
+
+Data. The four words at DS:5976 in front of the block belong to
+unitscr.c (deploy_offsets), DS:59DF is padding, and startup.c begins at
+DS:59E0. No uninitialized data was found. DS:3398 and 339A, and DS:35DA
+to 35E0, are read by this file only, but they are members of the first
+row of house_info and of landscapes, so they stay with globals.c.
+
+Unit.link is compared with FF as an unsigned byte in unit_move and
+find_carrier, and widened with CBW in unit_enter, linked_unit and
+linked_building. UnitType.range is read as a word by unit_priority and
+unit_target and as a byte by projectile_create.
+
+unit_create. The allocator may refuse before any random number is
+drawn. For a tracked type one random number is drawn before the test of
+the place. A unit whose place is refused has no active flags any more
+and is off the list, but its old pointer stays in unit_list behind the
+new count. unit_blocked refuses a null unit and speed 0 first; only
+then do sandworms and aircraft skip the test for others on the tile.
+The house that counts there is the one the unit fights for.
+  Run once, before the whole-program proof: unit_create and unit_blocked
+  against the original code, 3132 pairs with equal results (1566 direct
+  tests, 86 refusals of the allocator, 54 creations off the map, 520
+  refused places, 540 aircraft and 366 ground units placed). In 56 of
+  the direct tests a test without the alliance would let the unit in.
+  The setting was synthetic: central tile, slot 1, an empty list of
+  structures. It says nothing on production or path search in a game.
+
+
+unitscr.c (row 32)
+------------------
+Data. The table unit_callbacks, the two pointers and the seven timers
+follow each other without a gap. Evidence that DS:5852..597D is the
+whole initialized data of the file: team.c owns the bytes up to 5851,
+and unit.c reads DS:597E as a word table at 17BE:04E4. In a byte search
+of all code rows 5852 is used only by gameinit.c (193:0E6D, the
+program loader), 5976 only by this file, and 5978 by nobody. In the
+same search 8EF8 (path_scratch) is an address only at 1508:1F8A.
+script_speed (DS:34DC) and script_steps_left (DS:34E0) are used by this
+file only, but lie among the shared variables of globals.c.
+
+The table has 64 entries: 42 routines of this file in 47 slots, and 17
+entries that point to scriptfn.c. All calls into the file from outside
+go to unit_set_action and unit_update_all; path_price is used only as
+the pointer that vm_path hands over.
+
+What the original file probably looked like. Plain C, not through TASM:
+with "#pragma inline" the code is 11108 bytes for 11105 and differs
+from the first switch table on. -ml and -ml -i64 give the same bytes.
+All six calls of unit_set_action are without NOP, so it stood in front
+of its callers. No routine calls another one of the file but that one.
+The table stands in front of every routine, so the file began with
+prototypes of the callbacks or took them from a header. The seven
+timers may have been globals behind the pointers or static locals of
+unit_update_all, and deploy_offsets a global in front of vm_deploy or a
+static local of it: unresolved, the bytes do not show which. team.c is
+built the same way: a pointer, a callback table and a timer.
+
+vm_retire (1237) and vm_fire (13D1) pass the house of the player to
+11D0:0BC4 (level.c), which does not read it.
+
+
+unitpool.c (row 17)
+-------------------
+Nothing beyond the comments of the source, but for the compiler: the
+"return unit;" of unit_allocate gives the original bytes with and
+without -y.
+
+
+unitdata.c (rows 12 and 161)
+----------------------------
+That the table and scenario_unit are one file: in link order the
+strings (DS:2F60) lie between the data of structur.c (row 11, ends
+2F5F) and of select.c (row 15, starts 3108), so rows 12, 13 and 14 were
+the candidates. Row 12 reads this table and has no other data. The
+comparison with v1.07 then settled it. The byte
+DS:3107 is a zero for word alignment. The neighbour far rows 159
+(strudata.c) and 160 (wall_codes in structur.c) have their strings
+lower in DGROUP.
+
+Members of a row that no routine reads for a unit: unused_43 (zero in
+all rows) and campaign. The meaning of the CATEGORY_ names is a guess
+from membership; only CATEGORY_TRANSPORT and CATEGORY_PROJECTILE are
+tested. MOVEMENT_FOOT, _AIR and _SLITHER follow from the code; TRACKED,
+HARVESTER and WHEELED are named after the units that have them. The
+same DISPLAY_ value stands for different image arithmetic in the ground
+and the air pass of mapview.c. TRAIT_UNUSED_0001, 0100 and 0200 have no reader.
+
+
+path.c (row 22)
+---------------
+The file starts right behind row 21 without padding. Calls to later
+routines are NOP, PUSH CS, CALL: bcc without TASM. path_turn gives the
+original bytes when it is written in steps; how the original wrote it
+is a guess.
