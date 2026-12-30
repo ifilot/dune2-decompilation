@@ -1,11 +1,25 @@
-/* Font binding, character/string measurement and font allocation failures. */
+/* The current font, the width of text, and what the program does when
+ * conventional memory is exhausted.
+ *
+ * Segments 0A5E (000D..0071), 0A65 (0002..005E) and 0B4F (000B..00AC): width
+ * of text, memory errors, and the choice of a font, three original files. In
+ * the game they are engine/text/fontsize.c, engine/memory/memfail.c and
+ * engine/text/fontbind.c. */
 #include "../include/font.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Returns the previous font even for a null input. Relative font pointers
- * update their 16-bit offsets; dimensions retain signed-byte interpretation. */
+/* [0B4F:000B] Make a font the current one: take its sizes and its width
+ * table, tell the graphics driver and work out how many text rows and columns
+ * the selected window holds. Returns the font that was current before, also
+ * for a null pointer, which changes nothing else.
+ *
+ * The header of a font holds at offset 4 the offset of a block of sizes
+ * (height at its byte 4, width at byte 5) and at offset 8 the offset of the
+ * width table.
+ *
+ * ORIGINAL: these offsets are added to the offset part of the pointer only. */
 unsigned char SETUP_FAR * SETUP_FAR setup_font_bind(unsigned char SETUP_FAR *font)
 {
     unsigned char SETUP_FAR *previous=setup_font_current;
@@ -24,6 +38,7 @@ unsigned char SETUP_FAR * SETUP_FAR setup_font_bind(unsigned char SETUP_FAR *fon
     return previous;
 }
 
+/* [0A5E:000D] The width in pixels that a character takes. */
 int SETUP_FAR setup_character_width(unsigned char character)
 {
     int result;
@@ -31,7 +46,8 @@ int SETUP_FAR setup_character_width(unsigned char character)
     return result;
 }
 
-/* The length is converted to signed 16-bit before the loop comparison. */
+/* [0A5E:0033] The width in pixels of a string: the sum of the widths of its
+ * characters. */
 int SETUP_FAR setup_string_width(const char SETUP_FAR *text)
 {
     int length;
@@ -42,7 +58,10 @@ int SETUP_FAR setup_string_width(const char SETUP_FAR *text)
     return total;
 }
 
-/* Preserve the original unreachable return after exit, for native identity. */
+/* [0A65:0002] For a program with graphics: restore the video mode, show the
+ * message, wait for a key and end the program. Nothing in the program calls
+ * it.
+ * EXACT: the return after exit, here and in the next routine. */
 int SETUP_FAR setup_width_memory_failure(void)
 {
     setup_bios_mode_select(9);
@@ -53,6 +72,9 @@ int SETUP_FAR setup_width_memory_failure(void)
     return 0;
 }
 
+/* [0A65:0038] Print the message and end the program with exit code 5. This is
+ * the value of setup_memory_retry, so setup_memory_allocate never tries again
+ * and never returns 0 for conventional memory. */
 int SETUP_FAR setup_application_retry_default(void)
 {
     printf(setup_width_alloc_message);

@@ -8,7 +8,10 @@
 #define SETUP_CLEANUP_INTERRUPT
 #endif
 
-/* Engine startup, cleanup, and INT 3Fh share these original DS values. */
+/* Variables of engine/lifecycle.c. setup_cleanup_file_flag is 1 once the file
+ * system was started, setup_cleanup_original_mode the video mode found at the
+ * start, setup_cleanup_vector the handler of INT 3Fh found then, and
+ * setup_engine_vector_patch the new beginning of that handler. */
 extern unsigned char setup_cleanup_file_flag; /* DS:0DA2 */
 extern void (SETUP_FAR *setup_cleanup_hook)(void); /* DS:08BC */
 extern int setup_cleanup_original_mode; /* DS:0DB0 */
@@ -28,7 +31,7 @@ extern const char SETUP_FAR *setup_engine_program_name; /* DS:0286 */
 extern char setup_file_activity; /* DS:1B64, modulo-256 nesting counter */
 extern int (SETUP_FAR *setup_file_error_handler)(int,const char SETUP_FAR *);
 
-/* Public lifecycle entry points. */
+/* engine/lifecycle.c. */
 int SETUP_FAR setup_engine_initialize(const char SETUP_FAR *overlay_name,
                                       long minimum_memory,
                                       unsigned long extended_memory_bytes,
@@ -36,7 +39,13 @@ int SETUP_FAR setup_engine_initialize(const char SETUP_FAR *overlay_name,
 void SETUP_CLEANUP_INTERRUPT SETUP_FAR setup_engine_int3f(void);
 void SETUP_FAR setup_file_cleanup(void);
 
-/* External lifecycle services, named after their actual providers. */
+/* What the start and the end call in other files. Those named by their
+ * address:
+ *   setup_109b_02bd   remove the mouse handler (input/mouse.asm)
+ *   setup_10d2_096f, setup_10d2_0f78   install and remove the keyboard
+ *                     handler (input/keyboard.asm)
+ *   setup_128e_0002, setup_128e_0003   do nothing (platform/clock.asm)
+ *   setup_0894_0006, setup_0894_000f   stubs (files.c) */
 void SETUP_FAR setup_file_noop(void);
 void SETUP_FAR setup_driver_shutdown(void);
 void SETUP_FAR setup_109b_02bd(void);

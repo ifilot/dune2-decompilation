@@ -1,4 +1,23 @@
-; Generated from production definitions only; native field emission order.
+; The tables of the menus, the pool, the display tests and the memory
+; counters.
+;
+; DS:0094 to 0365, part 1 of 7 of the initialized data of the program.
+;
+; In order: the devices of the three menus with their labels (menus.c); texts
+; of menus.c and startup/main.c; the XMS driver and the state of the pool
+; (memory/pool.c); the text windows (setup_geometry_windows, 16 bytes each,
+; beginning with x, y, width and height; x and width count 8 pixels); the
+; tables of platform/hardware.asm; the counters of memory/allocator.c and
+; memory/utilities.c.
+;
+; How to read this file. The extrn lines name what the data may point to; most
+; are not used here, the seven files share one list. Then come the names, each
+; behind an org with its offset from DS:0094. A piece of data that two parts
+; of the program know by different names has both at the same org. The bytes
+; follow in the last part, again with an org for each piece, and the pointers
+; behind them, because the original has its relocations in that order. The
+; names with an address, setup_application_state_... and _text_..., are for
+; pieces that are only reached through a pointer or not at all.
 extrn _setup_error_io_failure:far
 extrn _setup_application_retry_default:far
 extrn _setup_geometry_wait:far
@@ -1599,7 +1618,7 @@ org 498
 org 502
     db '-e',0
 org 505
-    db 0 ; observed one-byte alignment
+    db 0 ; fills up to an even address
 org 506
     dw 0
 org 508
@@ -1717,7 +1736,7 @@ org 641
 org 642
     db 0
 org 643
-    db 0 ; observed one-byte alignment
+    db 0 ; fills up to an even address
 org 644
     db 2,3,1,2,3,1
 org 650
@@ -1787,7 +1806,7 @@ org 719
 org 720
 	db	0
 org 721
-    db 0 ; observed one-byte alignment
+    db 0 ; fills up to an even address
 org 146
 	dd	DGROUP:_setup_device_label_025a
 org 140

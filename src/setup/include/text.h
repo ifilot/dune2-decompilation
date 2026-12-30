@@ -3,8 +3,8 @@
 #include "../config.h"
 extern char setup_text_first[16];
 extern char setup_text_second[128];
-/* Caller supplies room for up to twice the source length plus NUL.
- * These preserve the original codec, including its unusual escape handling. */
+/* resources/text.c. The buffer for a result must hold twice the length of the
+ * source and the 0 at the end. */
 int setup_text_encode(const unsigned char SETUP_FAR *source,
                       unsigned char SETUP_FAR *destination);
 int setup_text_decode(const char SETUP_FAR *source, char SETUP_FAR *destination);

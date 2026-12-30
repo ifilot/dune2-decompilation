@@ -1,3 +1,8 @@
+/* The start of the graphics: video mode, driver, page buffers, font and
+ * palette.
+ *
+ * Segment 0B05, 0005..0412. The game has the same routine in
+ * src/dune2/engine/video/gfxinit.c. */
 #include "../include/graphics_init.h"
 #include "../include/memory_initialize.h"
 #include "../include/overlay.h"
@@ -9,8 +14,29 @@
 #include <time.h>
 #include <dos.h>
 
-/* Complete 0B05 unit: 1000 code bytes and 38 switch-table bytes verified.
- * Dependencies and failure paths retain the observed original contracts. */
+/* [0B05:0005] Set up the graphics for one kind of display.
+ *
+ *   mode        0 CGA, 1 TGA, 2 EGA, 3 MGA, 4 VGA, 5 XGA, 6 YGA: the row in
+ *               the table of drivers. 8: keep the screen as it is
+ *   font        file name of the default font, or null for none
+ *   contiguous  nonzero takes all page buffers in one allocation
+ *   returns     1, or 0 after a message if the driver or the font did not
+ *               load
+ *
+ * It also seeds rand() with the time and selects window 0. For all modes but
+ * 8 it starts the mouse.
+ *
+ * SETUP calls it with 8, without a font and with all page sizes 0. So it only
+ * allocates the palette, measures the retrace, seeds rand() and selects the
+ * window, and always returns 1.
+ *
+ * setup_resource_capacities of the odd slots 3..15 gives the sizes of the
+ * buffers to allocate; an even and the odd slot after it form a pair. Slot 0
+ * is video memory. For some kinds of display further slots are pointed at
+ * video memory.
+ *
+ * ORIGINAL: allocations are not checked, and mode indexes the table of driver
+ * names without a test. */
 int SETUP_FAR setup_graphics_initialize(register int mode,const char SETUP_FAR *font,int contiguous)
 {
     unsigned long total;
@@ -37,6 +63,8 @@ int SETUP_FAR setup_graphics_initialize(register int mode,const char SETUP_FAR *
             return 0;
         }
     }
+    /* Allocate the page buffers: all in one block, which is then divided, or
+     * each on its own. */
     if(contiguous){
         total=0;
         for(slot=2;slot<16;slot+=2){
@@ -69,6 +97,7 @@ int SETUP_FAR setup_graphics_initialize(register int mode,const char SETUP_FAR *
             }
         }
     }
+    /* The slots that are video memory. */
     switch(mode){
     case 0:case 1:setup_resource_segments[0]=setup_resource_segments[1]=0xb800;break;
     case 2:
@@ -103,6 +132,7 @@ int SETUP_FAR setup_graphics_initialize(register int mode,const char SETUP_FAR *
         }
     }
     setup_graphics_palette=setup_memory_allocate(768UL,16);
+    /* The first colours of the palette. */
     switch(mode){
     case 5:
         memcpy(setup_graphics_palette,setup_graphics_colors4,16);

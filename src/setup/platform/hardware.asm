@@ -1,5 +1,37 @@
-; SETUP.EXE v1.0 handwritten display, XMS, and CRTC modules.
-; Numeric XMS names state the observed AH request; see hardware.h for ABI.
+; Three modules that were linked behind each other: which display adapters the
+; machine has, the calls of the XMS driver (extended memory), and a look at
+; two registers of the CRT controller.
+;
+; Segments 072F (0002..0154), 0746 (000A..0265) and 076C (0006..0033),
+; hand-written assembly. Only the middle one is in DUNE2.EXE
+; (src/dune2/engine/memory/xms.asm).
+;
+; Display adapters. setup_display_detect_raw calls a routine for each kind of
+; adapter from the table setup_display_probe_table and puts the active one
+; first. Nothing in the program calls it, so none of the tests is made; SETUP
+; asks platform/video_detect.c. A result is two pairs of bytes, one for each
+; adapter, the kind and what is connected to it; 0 is no adapter.
+;   kind     1 MDA, 2 CGA, 3 EGA, 4 MCGA, 5 VGA, 80h Hercules, 81h Hercules
+;            Plus, 82h Hercules InColor
+;   display  1 monochrome, 2 colour (CGA), 3 colour (EGA), 4 monochrome and 5
+;            colour of a PS/2
+; These routines are near; DI = the address of the two pairs in DS, except for
+; setup_display_detect_raw, and all registers but BP, SI and DI may change.
+; GUESS: the meaning of the numbers is taken from the adapters the tests look
+; for.
+;
+; XMS. One far routine for each service; the pool manager (memory/pool.c) is
+; their user. The number in a name is that of the service in AH. The driver is
+; found with setup_xms_init, which the others need to have been called. A
+; service that answers AX = 0 is mostly reported through
+; setup_pool_record_error with the error code of BL.
+;   setup_xms_entry            far address of the driver
+;   setup_xms_move_descriptor  the move descriptor of service 0Bh
+;   setup_xms_handle_info      what service 0Eh gave: lock count, free handles,
+;                              size in KB
+;   setup_xms_umb_size, setup_xms_umb_segment
+;                              segment and size of the upper memory block asked
+;                              for last; the names are the wrong way round
 _DATA segment word public 'DATA'
 extrn _setup_xms_entry:byte
 extrn _setup_xms_umb_size:byte
@@ -15,7 +47,9 @@ extrn _setup_pool_record_error:far
 DISPLAY_TEXT segment byte public 'CODE'
 assume cs:DISPLAY_TEXT,ds:DGROUP
 public _setup_display_store,_setup_display_crtc_write_test,_setup_display_mono,_setup_display_order,_setup_display_detect_raw,_setup_display_combination,_setup_display_ega,_setup_display_cga
-; Original 0x2 relative to CS072F paragraph base.
+
+; [072F:0002] near: AX = a pair, kind in AL and display in AH. Puts it in the
+; first of the two places that is free, else over the second. BX is changed.
 _setup_display_store:
 L0002:
     lea bx,[di]
@@ -29,7 +63,10 @@ L000C:
     mov word ptr [bx],ax
 L000E:
     ret
-; Original 0xf relative to CS072F paragraph base.
+
+; [072F:000F] near: DX = the index port of a CRT controller, 3B4h or 3D4h.
+; Writes 66h to register 0Fh, the low byte of the cursor address, waits, and
+; reads it back. Carry set when it is not there. The old value is put back.
 _setup_display_crtc_write_test:
 L000F:
     mov al,0fh
@@ -63,7 +100,10 @@ L0027:
     stc
 L0028:
     ret
-; Original 0x29 relative to CS072F paragraph base.
+
+; [072F:0029] near: a monochrome adapter at 3B4h? Bit 7 of its status port
+; changes on a Hercules card; bits 4 to 6 then tell the models apart. When it
+; does not change in 32768 readings the adapter is an MDA.
 _setup_display_mono:
 L0029:
     mov dx,03b4h
@@ -125,7 +165,10 @@ L0064:
     call L0002
 L0067:
     ret
-; Original 0x68 relative to CS072F paragraph base.
+
+; [072F:0068] near: with two adapters, neither of them an MCGA or VGA, put the
+; active one first. The BIOS video mode is 7 (or 15) when the monochrome
+; display is active.
 _setup_display_order:
 L0068:
     cmp word ptr [di+02h],00h
@@ -167,7 +210,14 @@ L0096:
     mov word ptr [di],ax
 L0098:
     ret
-; Original 0x99 relative to CS072F paragraph base.
+
+; [072F:0099] Fill the two pairs at the address in the argument. Each entry of
+; the table is a byte, 0 when the test is to be left out, and the offset of
+; its routine; a test may switch off those behind it. Nothing in the program
+; calls it.
+;
+; DEFECT: it returns far but takes its argument from [bp+4], the place in a
+; near routine. After a far call that word is the segment of the caller.
 _setup_display_detect_raw:
 L0099:
     push bp
@@ -223,7 +273,12 @@ L00C7:
     pop bp
 L00C8:
     retf
-; Original 0xc9 relative to CS072F paragraph base.
+
+; [072F:00C9] near: ask the BIOS of a VGA or MCGA for its display combination
+; (service 1A00h). The codes of the active and the other display become pairs
+; by the table setup_display_combination_table, and the other tests are
+; switched off. When one of the two is an MDA its pair is taken out again and
+; the monochrome test is left on, because it can tell a Hercules card from it.
 _setup_display_combination:
 L00C9:
     mov ax,01a00h
@@ -283,7 +338,12 @@ L0113:
     mov byte ptr _setup_display_probe_table+9,01h
 L0118:
     ret
-; Original 0x119 relative to CS072F paragraph base.
+
+; [072F:0119] near: ask an EGA BIOS for its switches (service 12h, BL = 10h).
+; BL comes back unchanged when there is none. The switches give the kind of
+; display through setup_display_ega_table; the test for the adapter that
+; cannot be there besides is switched off: the monochrome one when the EGA has
+; a monochrome display, else the CGA.
 _setup_display_ega:
 L0119:
     mov bl,010h
@@ -321,7 +381,8 @@ L013F:
     mov byte ptr _setup_display_probe_table+9,00h
 L0144:
     ret
-; Original 0x145 relative to CS072F paragraph base.
+
+; [072F:0145] near: a CRT controller at 3D4h is taken for a CGA.
 _setup_display_cga:
 L0145:
     mov dx,03d4h
@@ -341,6 +402,10 @@ DISPLAY_TEXT ends
 XMS_TEXT segment byte public 'CODE'
 assume cs:XMS_TEXT,ds:DGROUP
 public _setup_xms_init,_setup_xms_00,_setup_xms_08,_setup_xms_09,_setup_xms_0b,_setup_xms_0a,_setup_xms_01,_setup_xms_02,_setup_xms_03,_setup_xms_04,_setup_xms_05,_setup_xms_06,_setup_xms_07,_setup_xms_0c,_setup_xms_0d,_setup_xms_0e,_setup_xms_0f,_setup_xms_10,_setup_xms_11
+
+; [0746:000A] void far *setup_xms_init(void)
+; Asks interrupt 2Fh for the driver, stores its far address in setup_xms_entry
+; and returns it; 0 when there is no driver.
 _setup_xms_init:
 L017A:
     push bx
@@ -378,7 +443,10 @@ L019C:
     pop bx
 L019D:
     retf
-; Original 0x19e relative to CS072F paragraph base.
+
+; [0746:002E] unsigned far setup_xms_00(void)
+; Returns the version number of the XMS specification that the driver follows,
+; 0 after a failure. Nothing in the program calls it.
 _setup_xms_00:
 L019E:
     push bx
@@ -408,7 +476,12 @@ L01B8:
     pop bx
 L01B9:
     retf
-; Original 0x1ba relative to CS072F paragraph base.
+
+; [0746:004A] unsigned far setup_xms_08(int total)
+; Returns the free extended memory in KB: the largest block for total = 0,
+; else the sum of all.
+; ORIGINAL: after a failure with total not 0, AX is still loaded from DX, so
+; the result need not be 0.
 _setup_xms_08:
 L01BA:
     push bp
@@ -452,7 +525,12 @@ L01E2:
     pop bp
 L01E3:
     retf
-; Original 0x1e4 relative to CS072F paragraph base.
+
+; [0746:0074] unsigned far setup_xms_09(unsigned kilobytes)
+; Allocates a block of extended memory and returns its handle, 0 after a
+; failure.
+; DEFECT: the handle in DX is tested, not the status in AX, which is
+; overwritten first. After a failure the result is what the driver left in DX.
 _setup_xms_09:
 L01E4:
     push bp
@@ -492,7 +570,11 @@ L0206:
     pop bp
 L0207:
     retf
-; Original 0x208 relative to CS072F paragraph base.
+
+; [0746:0098] int far setup_xms_0b(void)
+; Copies a block as described by setup_xms_move_descriptor (length, then
+; handle and offset of the source and of the destination). Returns 1, or 0
+; after a failure.
 _setup_xms_0b:
 L0208:
     push bx
@@ -540,7 +622,9 @@ L022F:
     pop bx
 L0230:
     retf
-; Original 0x231 relative to CS072F paragraph base.
+
+; [0746:00C1] int far setup_xms_0a(unsigned handle)
+; Frees a block of extended memory. Returns 1, or 0 after a failure.
 _setup_xms_0a:
 L0231:
     push bp
@@ -578,7 +662,10 @@ L0251:
     pop bp
 L0252:
     retf
-; Original 0x253 relative to CS072F paragraph base.
+
+; [0746:00E3] int far setup_xms_01(void)
+; Asks for the high memory area. Returns 1 when it was given, else 0; a
+; refusal is not reported.
 _setup_xms_01:
 L0253:
     push bx
@@ -596,7 +683,9 @@ L025F:
     pop bx
 L0260:
     retf
-; Original 0x261 relative to CS072F paragraph base.
+
+; [0746:00F1] int far setup_xms_02(void)
+; Gives the high memory area back. Returns 1, or 0 after a failure.
 _setup_xms_02:
 L0261:
     push bx
@@ -626,7 +715,10 @@ L027A:
     pop bx
 L027B:
     retf
-; Original 0x27c relative to CS072F paragraph base.
+
+; [0746:010C] int far setup_xms_03(void)
+; Switches address line 20 on, for the whole system. Returns 1, or 0 after a
+; failure.
 _setup_xms_03:
 L027C:
     push bx
@@ -656,7 +748,10 @@ L0295:
     pop bx
 L0296:
     retf
-; Original 0x297 relative to CS072F paragraph base.
+
+; [0746:0127] int far setup_xms_04(void)
+; Takes back the global enable of address line 20. Returns 1, or 0 after a
+; failure.
 _setup_xms_04:
 L0297:
     push bx
@@ -686,7 +781,10 @@ L02B0:
     pop bx
 L02B1:
     retf
-; Original 0x2b2 relative to CS072F paragraph base.
+
+; [0746:0142] int far setup_xms_05(void)
+; Switches address line 20 on for this program. Returns 1, or 0 after a
+; failure. Nothing in the program calls it.
 _setup_xms_05:
 L02B2:
     push bx
@@ -716,7 +814,10 @@ L02CB:
     pop bx
 L02CC:
     retf
-; Original 0x2cd relative to CS072F paragraph base.
+
+; [0746:015D] int far setup_xms_06(void)
+; Takes back the local enable of address line 20. Returns 1, or 0 after a
+; failure. Nothing in the program calls it.
 _setup_xms_06:
 L02CD:
     push bx
@@ -746,7 +847,9 @@ L02E6:
     pop bx
 L02E7:
     retf
-; Original 0x2e8 relative to CS072F paragraph base.
+
+; [0746:0178] int far setup_xms_07(void)
+; Returns 1 when address line 20 is on, else 0.
 _setup_xms_07:
 L02E8:
     push bx
@@ -762,7 +865,13 @@ L02F1:
     pop bx
 L02F2:
     retf
-; Original 0x2f3 relative to CS072F paragraph base.
+
+; [0746:0183] unsigned long far setup_xms_0c(unsigned handle)
+; Locks a block and gives its linear address: the service sets DX:BX, the
+; routine copies BX to AX and leaves DX as the service set it. Nothing in the
+; program calls it.
+; DEFECT: after a failure AX is cleared and then loaded from BX all the same,
+; so the low word is the error code and not 0.
 _setup_xms_0c:
 L02F3:
     push bp
@@ -798,7 +907,10 @@ L0313:
     pop bp
 L0314:
     retf
-; Original 0x315 relative to CS072F paragraph base.
+
+; [0746:01A5] int far setup_xms_0d(unsigned handle)
+; Unlocks a block. Returns 1, or 0 after a failure. Nothing in the program
+; calls it.
 _setup_xms_0d:
 L0315:
     push bp
@@ -836,7 +948,12 @@ L0335:
     pop bp
 L0336:
     retf
-; Original 0x337 relative to CS072F paragraph base.
+
+; [0746:01C7] int far setup_xms_0e(unsigned handle)
+; Stores lock count, number of free handles and size in KB of a block in
+; setup_xms_handle_info. Returns 1, or 0 after a failure. Nothing in the
+; program calls it.
+; ORIGINAL: the three values are stored after a failure too.
 _setup_xms_0e:
 L0337:
     push bp
@@ -880,7 +997,10 @@ L0363:
     pop bp
 L0364:
     retf
-; Original 0x365 relative to CS072F paragraph base.
+
+; [0746:01F5] int far setup_xms_0f(unsigned kilobytes, unsigned handle)
+; Changes the size of a block. Returns 1, or 0 after a failure. Nothing in the
+; program calls it.
 _setup_xms_0f:
 L0365:
     push bp
@@ -920,7 +1040,12 @@ L0388:
     pop bp
 L0389:
     retf
-; Original 0x38a relative to CS072F paragraph base.
+
+; [0746:021A] int far setup_xms_10(unsigned paragraphs)
+; Asks for a block of upper memory and stores what the driver gives: the
+; segment (BX) in setup_xms_umb_size and the size (DX) in
+; setup_xms_umb_segment, after a failure as well. Returns 1, or 0 after a
+; failure. Nothing in the program calls it.
 _setup_xms_10:
 L038A:
     push bp
@@ -962,7 +1087,10 @@ L03B2:
     pop bp
 L03B3:
     retf
-; Original 0x3b4 relative to CS072F paragraph base.
+
+; [0746:0244] int far setup_xms_11(unsigned segment)
+; Frees a block of upper memory. Returns 1, or 0 after a failure. Nothing in
+; the program calls it.
 _setup_xms_11:
 L03B4:
     push bp
@@ -1004,7 +1132,12 @@ XMS_TEXT ends
 CRTC_TEXT segment byte public 'CODE'
 assume cs:CRTC_TEXT,ds:DGROUP
 public _setup_hardware_crtc_probe
-; Original 0x3d6 relative to CS072F paragraph base.
+
+; [076C:0006] int far setup_hardware_crtc_probe(void)
+; Returns 1 when registers 07h and 09h of the CRT controller at 3D4h hold 1Fh
+; and 41h, the values of video mode 13h, else 0. The index register is put
+; back. Interrupts are off meanwhile and on afterwards. Nothing in the program
+; calls it.
 _setup_hardware_crtc_probe:
 L03D6:
     push bx

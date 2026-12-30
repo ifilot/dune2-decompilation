@@ -1,4 +1,23 @@
-; Generated from production definitions only; native field emission order.
+; Data of the error screens, the overlay interrupt, the text windows and the
+; text codec.
+;
+; DS:0D90 to 0E73, part 6 of 7 of the initialized data of the program.
+;
+; In order: the marks of the clean-up at the end and what was patched for the
+; overlay interrupt (engine/lifecycle.c); the video modes the BIOS module
+; looks for (platform/bios_modes.c); the state of the text window
+; (graphics/geometry.c); the tables of letters and letter pairs of the text
+; codec (resources/text.c); the work area for sprites and the two pages of
+; graphics/raster.asm.
+;
+; How to read this file. The extrn lines name what the data may point to; most
+; are not used here, the seven files share one list. Then come the names, each
+; behind an org with its offset from DS:0D90. A piece of data that two parts
+; of the program know by different names has both at the same org. The bytes
+; follow in the last part, again with an org for each piece, and the pointers
+; behind them, because the original has its relocations in that order. The
+; names with an address, setup_application_state_... and _text_..., are for
+; pieces that are only reached through a pointer or not at all.
 extrn _setup_error_io_failure:far
 extrn _setup_application_retry_default:far
 extrn _setup_geometry_wait:far
@@ -831,7 +850,7 @@ org 71
 org 72
 	db	0
 org 73
-    db 0 ; observed one-byte alignment
+    db 0 ; fills up to an even address
 org 74
 	db	32
 org 75

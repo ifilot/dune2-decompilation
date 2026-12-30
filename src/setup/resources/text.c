@@ -1,7 +1,22 @@
+/* The text codec, which packs frequent pairs of letters into one byte, and
+ * the lookup of a string in a table of strings.
+ *
+ * Segment 0879, 000E..0146. The game has it in
+ * src/dune2/engine/text/textcode.c.
+ *
+ * A byte with the top bit set holds in bits 3..6 the number of a first letter
+ * in setup_text_first and in bits 0..2 the number of its follower among the
+ * eight of that letter in setup_text_second. */
 #include "../include/text.h"
 extern char setup_text_first[16];
 extern char setup_text_second[128];
-/* 0879:000E. The searches deliberately continue after a match. */
+
+/* [0879:000E] Pack a string: each pair of letters that the tables have
+ * becomes one byte. A byte above 127 is written as 27 and the byte less 128.
+ * Returns the length of the result. Nothing in the program calls it.
+ *
+ * ORIGINAL: the searches go on after a match; no follower occurs twice for a
+ * letter, so nothing changes by that. */
 int setup_text_encode(const unsigned char SETUP_FAR *source,
                       unsigned char SETUP_FAR *destination)
 {
@@ -33,8 +48,11 @@ int setup_text_encode(const unsigned char SETUP_FAR *source,
     return length;
 }
 
-/* 0879:00B1. High-bit bytes expand to pairs. ESC remains a literal ESC;
- * this routine does not undo the encoder's high-byte escape operation. */
+/* [0879:00B1] Expand a packed string; the other bytes are copied. Returns the
+ * length of the result.
+ *
+ * ORIGINAL: a byte 27 is copied like any other, so the escape of
+ * setup_text_encode is not undone here. */
 int setup_text_decode(const char SETUP_FAR *source, char SETUP_FAR *destination)
 {
     register int length = 0;
@@ -55,8 +73,8 @@ int setup_text_decode(const char SETUP_FAR *source, char SETUP_FAR *destination)
     return length;
 }
 
-/* 0879:011C. Offsets are little-endian 16-bit resource-relative offsets.
- * DOS far pointer arithmetic intentionally retains the source segment. */
+/* [0879:011C] String number `index` of a table of strings. The table starts
+ * with one 16-bit offset for each string, counted from its start. */
 const char SETUP_FAR *setup_text_at(const char SETUP_FAR *resource, unsigned int index)
 {
     const unsigned short SETUP_FAR *offsets = (const unsigned short SETUP_FAR *)resource;

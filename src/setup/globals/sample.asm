@@ -1,4 +1,20 @@
-; Generated from production definitions only; native field emission order.
+; The shared variables of the engine library, second part.
+;
+; DS:08D6 to 09E7, part 3 of 7 of the initialized data of the program.
+;
+; src/dune2/engine/memory/engdata.c describes them one by one; an address
+; there is 5A94h higher. In order: the error handlers, the page that is drawn
+; on and the segments and sizes of all pages, the text window and its colours,
+; the language codes, the three drivers that were selected.
+;
+; How to read this file. The extrn lines name what the data may point to; most
+; are not used here, the seven files share one list. Then come the names, each
+; behind an org with its offset from DS:08D6. A piece of data that two parts
+; of the program know by different names has both at the same org. The bytes
+; follow in the last part, again with an org for each piece, and the pointers
+; behind them, because the original has its relocations in that order. The
+; names with an address, setup_application_state_... and _text_..., are for
+; pieces that are only reached through a pointer or not at all.
 extrn _setup_error_io_failure:far
 extrn _setup_application_retry_default:far
 extrn _setup_geometry_wait:far
@@ -1083,7 +1099,7 @@ org 269
 org 271
     dw 0
 org 273
-    db 0 ; observed one-byte alignment
+    db 0 ; fills up to an even address
 org 213
     dd _setup_geometry_wait
 org 6

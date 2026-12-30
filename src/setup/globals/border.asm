@@ -1,4 +1,21 @@
-; Generated from production definitions only; native field emission order.
+; The messages of the engine and the first of its shared variables.
+;
+; DS:0366 to 08D5, part 2 of 7 of the initialized data of the program.
+;
+; In order: the far pointers to the messages, setup_application_messages, and
+; behind them the texts; the order in which drives are searched
+; (setup_file_search_drives); from DS:08BC on the first part of the variables
+; that src/dune2/engine/memory/engdata.c describes (5A94h higher there): the
+; hooks, the sizes of the font, the grid of the pointer.
+;
+; How to read this file. The extrn lines name what the data may point to; most
+; are not used here, the seven files share one list. Then come the names, each
+; behind an org with its offset from DS:0366. A piece of data that two parts
+; of the program know by different names has both at the same org. The bytes
+; follow in the last part, again with an org for each piece, and the pointers
+; behind them, because the original has its relocations in that order. The
+; names with an address, setup_application_state_... and _text_..., are for
+; pieces that are only reached through a pointer or not at all.
 extrn _setup_error_io_failure:far
 extrn _setup_application_retry_default:far
 extrn _setup_geometry_wait:far

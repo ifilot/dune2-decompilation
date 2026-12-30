@@ -48,5 +48,25 @@ Things to know
   setup_config_write leaves the caller's buffer encoded, and several file
   routines ignore errors.
 * Most data is in assembly files, because its order and place must be exact.
-  For 330 bytes of uninitialized data the owner is not known; they are
-  called setup_bss_unknown_ with their address.
+  The heads of the files in globals/ say how to read them. Uninitialized
+  bytes that no instruction names are called setup_bss_unknown_ with their
+  address; globals/bss.asm says for most of them what they belong to.
+* Much of SETUP is the engine library of the game, and the program uses only
+  a part of it: files, memory, fonts and messages, the keyboard and the
+  sound drivers. Its menus are drawn in text mode (graphics/screen.c). There
+  is no overlay, no extended memory and no graphics driver in use, and a
+  comment says so where nothing calls a routine.
+* Where a file has the same source as one of the game, its head names that
+  file in src/dune2. The variables of the engine are described one by one in
+  src/dune2/engine/memory/engdata.c. An address there is 5A94h higher for
+  the initialized ones and 73F2h higher for the others.
+
+
+Marks in the comments
+---------------------
+  [085E:0064]  the address of a routine or a piece of data in SETUP.EXE
+  DEFECT:      a fault of the original that is kept; all are listed in
+               docs/original-defects-notes.txt, part 9
+  ORIGINAL:    odd or careless behaviour of the original that is kept
+  EXACT:       code that has its form only to give the same bytes
+  GUESS:       a meaning that is not certain

@@ -1,10 +1,26 @@
+/* Resource files: a whole file read, written or loaded through the handles of
+ * files.c, packed files, which are loaded and unpacked in the page buffers,
+ * and the addresses of these buffers.
+ *
+ * Segments 0A6A (000F..0042) and 0A74 (000A..0308): the buffers and the
+ * files, two original files. In the game they are
+ * src/dune2/engine/video/resslot.c and engine/files/resfile.c.
+ *
+ * The head of a packed file, 10 bytes
+ *   +0  word   length of the rest of the file; only on disk
+ *   +2  byte   how the data is packed: 0 not at all, 3 runs, 4 LCW
+ *              (resources/decoder.asm)
+ *   +3  byte   not used here
+ *   +4  long   length of the unpacked data
+ *   +8  word   length of an extra block in front of the data; in a picture
+ *              that is the palette
+ * In memory the header is the last eight of these bytes. */
 #ifdef __BORLANDC__
 #define SETUP_SLOT_POINTER(segment) ((void SETUP_FAR *)((unsigned long)(segment)<<16))
 #else
 #include <stdint.h>
 #define SETUP_SLOT_POINTER(segment) ((void *)(uintptr_t)((unsigned long)(segment)<<16))
 #endif
-/* All input bits above bit3 are ignored; pair selection is unconditional. */
 
 #include "../include/resource.h"
 #ifdef __BORLANDC__
@@ -15,7 +31,9 @@
 #define SETUP_RESOURCE_ADDRESS(pointer) ((uintptr_t)(pointer))
 #define SETUP_RESOURCE_POINTER(address) ((unsigned char *)(uintptr_t)(address))
 #endif
-/* 0A74:000A: open failure and read result are delegated to the file layer. */
+
+/* [0A74:000A] Read up to `size` bytes from the start of a file; returns the
+ * number read. */
 unsigned long SETUP_FAR setup_resource_read_file(const char SETUP_FAR *name,
                                                 void SETUP_FAR *buffer,
                                                 unsigned long size)
@@ -26,7 +44,9 @@ unsigned long SETUP_FAR setup_resource_read_file(const char SETUP_FAR *name,
     setup_file_close(handle);
     return size;
 }
-/* 0A74:004F */
+
+/* [0A74:004F] Write a new file, or replace the one there is; returns the
+ * number of bytes written. Nothing in the program calls it. */
 long SETUP_FAR setup_resource_write_file(const char SETUP_FAR *name,
                                         const void SETUP_FAR *buffer,long size)
 {
@@ -36,7 +56,9 @@ long SETUP_FAR setup_resource_write_file(const char SETUP_FAR *name,
     setup_file_close(handle);
     return size;
 }
-/* 0A74:0094: close always occurs, read occurs only on allocation success. */
+
+/* [0A74:0094] Load a file into a new block; `mode` is for
+ * setup_memory_allocate. Returns the block, or 0 when there is no memory. */
 char SETUP_FAR * SETUP_FAR setup_resource_load(const char SETUP_FAR *name,
                                              unsigned int mode)
 {
@@ -50,7 +72,18 @@ char SETUP_FAR * SETUP_FAR setup_resource_load(const char SETUP_FAR *name,
     setup_file_close(handle);
     return buffer;
 }
-/* 0A74:0104 */
+
+/* [0A74:0104] Load a packed file and unpack it into a page buffer; returns
+ * the length of the unpacked data. Nothing in the program calls it.
+ *
+ *   index              the page buffer for the packed data
+ *   destination_index  the one for the result; it may be the same
+ *   optional           receives the extra block of the file; if null, that
+ *                      block is passed over
+ *
+ * The packed data is put at the end of its page, at a multiple of 16. The
+ * first eight bytes of page `index` are overwritten as well: the header is
+ * read there first. */
 unsigned long SETUP_FAR setup_resource_load_packed(const char SETUP_FAR *name,
                                                  unsigned int index,
                                                  unsigned int destination_index,
@@ -80,7 +113,12 @@ unsigned long SETUP_FAR setup_resource_load_packed(const char SETUP_FAR *name,
     setup_file_close(handle);
     return setup_resource_unpack(destination,setup_resource_slot(destination_index));
 }
-/* 0A74:0244: unsupported format leaves result uninitialized in the original. */
+
+/* [0A74:0244] Unpack data that starts with the header; returns the length of
+ * the result. For kind 3 both must start at offset 0 of their segment.
+ *
+ * ORIGINAL: for another kind of packing nothing is done and the value
+ * returned is not set. */
 unsigned long SETUP_FAR setup_resource_unpack(const void SETUP_FAR *packed,
                                             void SETUP_FAR *output)
 {
@@ -112,13 +150,15 @@ unsigned long SETUP_FAR setup_resource_unpack(const void SETUP_FAR *packed,
     return result;
 }
 
-/* Paired resource slots ignore index bits above bit 3. */
+/* [0A6A:000F] The buffer of the odd slot of the pair that index belongs to.
+ * Only the low four bits of index are used. */
 void SETUP_FAR * SETUP_FAR setup_resource_slot(unsigned int index)
 {
     index &= 15;
     return SETUP_SLOT_POINTER(setup_resource_segments[index|1]);
 }
 
+/* [0A6A:0029] The buffer of the even slot of that pair. */
 void SETUP_FAR * SETUP_FAR setup_resource_slot_even(unsigned int index)
 {
     index &= 15;

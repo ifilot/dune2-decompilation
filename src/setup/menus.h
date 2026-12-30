@@ -5,11 +5,12 @@
 #include "config.h"
 #include "files.h"
 
-/* One interface for the menu flow, device selectors and language resources.
- * Types follow observed DOS accesses; original source names are unknown. */
+/* The menus, the choice of devices and the texts (menus.c), and what they use
+ * of other files. */
 
-/* Resource IDs follow the shipped language-table order. Equal text at
- * distinct IDs remains distinct so translated resources keep their contract. */
+/* The numbers of the texts in the files SETUPxxx.DIP. Only those the program
+ * uses are here; some texts occur twice. The numbers 14 to 19, the lines
+ * about extended memory, stand in setup_ui_select_memory. */
 enum setup_menu_text_id {
     SETUP_TEXT_MAIN_MENU_TITLE = 4,
     SETUP_TEXT_WRITE_ERROR_TITLE = 5,
@@ -60,6 +61,8 @@ enum setup_menu_text_id {
     SETUP_TEXT_MOUSE_WARNING_3 = 68
 };
 
+/* Keys as setup_key_read returns them. A key without a character gives 256
+ * minus its BIOS code; the last two are the arrow keys. */
 enum setup_menu_key {
     SETUP_KEY_ENTER = 13,
     SETUP_KEY_ESCAPE = 27,
@@ -67,12 +70,14 @@ enum setup_menu_key {
     SETUP_KEY_NAV_LEFT = 181
 };
 
+/* The argument of setup_ui_terminate. */
 enum setup_exit_presentation {
     SETUP_EXIT_WRITE_FAILURE = 0,
     SETUP_EXIT_MENU = 1,
     SETUP_EXIT_WELCOME_ABORT = 2
 };
 
+/* Variables; the data itself is in globals/ui.asm and globals/bss.asm. */
 extern unsigned char setup_ui_config[SETUP_CONFIG_SIZE];
 extern unsigned char setup_device_text_attribute;
 extern struct setup_device setup_devices_digitized[];
@@ -106,11 +111,12 @@ int SETUP_FAR setup_device_select(const char SETUP_FAR *,
                                 int SETUP_FAR *);
 int SETUP_FAR setup_ui_load_language(const char SETUP_FAR *);
 char SETUP_FAR * SETUP_FAR setup_ui_text(unsigned int);
-/* 0 exits after write failure, 1 menu exit, 2 escape from the welcome screen.
- * All three presentations eventually exit with DOS status 0. */
+/* The argument is one of SETUP_EXIT_...; the exit code of the program is 0
+ * for each. */
 void SETUP_FAR setup_ui_terminate(int presentation);
 
-/* Dependencies supplied by the other application modules. */
+/* Screen (graphics/screen.c, platform/video.asm), keys (input/keyboard.asm),
+ * mouse (platform/mouse.asm), and texts and files (resources). */
 void SETUP_FAR setup_video_mode3(void);
 void SETUP_FAR setup_screen_attribute(unsigned char);
 void SETUP_FAR setup_screen_box(int, int, int, const char SETUP_FAR *);
@@ -133,7 +139,7 @@ int SETUP_FAR int86(int, union setup_termination_regs SETUP_FAR *,
                    union setup_termination_regs SETUP_FAR *);
 #endif
 
-/* These entry points still lack sufficiently established semantic names. */
+/* Extended memory (memory/pool.c). */
 void SETUP_FAR setup_pool_shutdown(void);
 int SETUP_FAR setup_pool_test_transfers(void);
 

@@ -2,11 +2,10 @@
 #define DUNE2_SETUP_TERMINATION_H
 #include "../layouts.h"
 #include "../config.h"
-/* Caller selects presentation: 0 write failure, 1 menu exit, 2 welcome ESC.
- * All paths terminate through exit(0); these are not DOS exit status values.
- */
+/* End the program. `presentation` is one of SETUP_EXIT_... (menus.h); it is
+ * not the exit code, which is always 0. */
 void SETUP_FAR setup_ui_terminate(int presentation);
-/* DOS REGS layout; unsigned short is the 16-bit machine word. */
+/* The registers for the BIOS call that sets the cursor (layouts.h). */
 
 extern union setup_termination_regs setup_termination_registers; /* DS:1A7C */
 void SETUP_FAR setup_screen_clear_row(int); /* 06D8:0083 */

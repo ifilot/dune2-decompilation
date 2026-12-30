@@ -1,3 +1,21 @@
+/* Helpers of the engine library: a step by step change of a table of numbers,
+ * number parsing, and loading and saving of whole files.
+ *
+ * Segment 07B5, 0004..062A. The game has the same unit in
+ * src/dune2/engine/files/utility.c.
+ *
+ * The file routines use the C library directly, not the catalogue and the
+ * handles of files.c. The program uses only setup_memory_file_load_aligned,
+ * for sound drivers (drivers/driver.c), and what that one uses.
+ *
+ * setup_memory_file_error tells what went wrong in the last file routine: 0
+ * nothing, 2 no memory, 3 not found, 4 DOS could not create or write, 5 read
+ * error, 6 fewer bytes written than asked for.
+ *
+ * EXACT: the assembly for "return 0", "return -1", "return number", "maximum
+ * / 2" and "text[index]". The original was compiled with an older compiler,
+ * which gives its bytes from plain C; the one used here gives others. The
+ * code for other compilers says what each stands for. */
 #include <alloc.h>
 #include <dos.h>
 #include <mem.h>
@@ -7,6 +25,14 @@
 #include <string.h>
 #include "../include/memory.h"
 
+/* [07B5:0004] Move the `count` numbers of `values` one step closer to
+ * `target`: the first call works out the differences, and each call changes
+ * every number by at most 1, so that all arrive together after as many steps
+ * as the largest difference. Returns 1, or 0 from the call after the last
+ * step, which releases the tables. Nothing in the program calls it.
+ *
+ * ORIGINAL: when the largest difference is 1 the running sums start at 0 and
+ * never pass it, so nothing is changed. */
 int SETUP_FAR setup_memory_interpolate(int far *values, const int far *target, int count)
 {
     register int index;
@@ -29,7 +55,7 @@ int SETUP_FAR setup_memory_interpolate(int far *values, const int far *target, i
                 setup_interpolation_maximum = delta;
         }
 #ifdef __BORLANDC__
-        /* Preserve the original signed division and its evaluation order. */
+        /* EXACT: delta = maximum / 2. */
         asm {
             mov ax,word ptr setup_interpolation_maximum
             mov bx,2
@@ -59,7 +85,7 @@ int SETUP_FAR setup_memory_interpolate(int far *values, const int far *target, i
         }
     }
 #ifdef __BORLANDC__
-    /* Keep the original independent success return rather than tail merging. */
+    /* EXACT: return 1. */
     asm {
         mov ax,1
         jmp short interpolation_finished
@@ -70,12 +96,15 @@ interpolation_finished: ;
 #endif
 }
 
+/* [07B5:0186] The value of a string of digits in a base of 2 to 16, -1 if
+ * there is another character in it. There is no sign, and an empty string
+ * gives 0. Nothing in the program calls it. */
 long SETUP_FAR setup_memory_parse_number(char far *text, int base)
 {
     long number = 0;
     register int digit;
 #ifdef __BORLANDC__
-    /* Explicit index register permits the original far indexed byte load. */
+    /* EXACT: the index is kept in DI, for the assembly below. */
 #define SETUP_PARSE_INDEX _DI
 #else
     int index;
@@ -113,11 +142,13 @@ parser_finished: ;
 #undef SETUP_PARSE_INDEX
 }
 
+/* [07B5:0212] setup_memory_file_error. Nothing in the program calls it. */
 int SETUP_FAR setup_memory_file_error_get(void)
 {
     return setup_memory_file_error;
 }
 
+/* [07B5:021C] The size of a file, or -1. */
 long SETUP_FAR setup_memory_file_size(const char far *name)
 {
     long size;
@@ -144,6 +175,12 @@ file_size_finished: ;
 #endif
 }
 
+/* [07B5:0283] Load a file; returns its place, or 0 for an error. `buffer`
+ * says where to put it; if null, a block of the heap is allocated.
+ *
+ * DEFECT: when opening or reading fails the block is released, also if it
+ * is the buffer of the caller, and after a read error the DOS handle stays
+ * open. */
 void far * far setup_memory_file_load(const char far *name, void far *buffer)
 {
     unsigned long size;
@@ -236,6 +273,12 @@ file_load_finished: ;
 #endif
 }
 
+/* [07B5:03DD] Load a file into a new block, at offset 0 of a segment. Returns
+ * its place, or 0 for an error. The heap block starts up to 16 bytes in front
+ * of it, and nothing records where.
+ *
+ * DEFECT: when loading fails the block is not released properly:
+ * setup_memory_file_load passes the aligned address to farfree. */
 void far * far setup_memory_file_load_aligned(const char far *name)
 {
     unsigned long size;
@@ -283,6 +326,11 @@ file_load_aligned_finished: ;
 #endif
 }
 
+/* [07B5:0471] Write a new file, or replace the one there is; 1, or 0 for an
+ * error. Nothing in the program calls it.
+ *
+ * ORIGINAL: after a write error the DOS handle stays open; so also in
+ * setup_memory_file_append. */
 int SETUP_FAR setup_memory_file_save(const char far *name, const void far *buffer, unsigned long size)
 {
     register int transferred;
@@ -363,6 +411,8 @@ file_save_finished: ;
 #endif
 }
 
+/* [07B5:0550] Write at the end of a file, which must exist; 1, or 0 for an
+ * error. Nothing in the program calls it. */
 int SETUP_FAR setup_memory_file_append(const char far *name, const void far *buffer, unsigned long size)
 {
     register int transferred;

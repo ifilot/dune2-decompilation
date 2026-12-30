@@ -1,3 +1,10 @@
+/* The start and the end of the engine, and the interrupt of the overlay
+ * manager.
+ *
+ * Segments 0B46 (0003..009A), 0D78 (000B..01D1) and 0D95 (0002..01BF): the
+ * end, the start and the interrupt, three original files. In the game they
+ * are src/dune2/game/shutdown.c, src/dune2/game/startup.c and
+ * src/dune2/engine/memory/ovrint.c. */
 #include "../include/engine.h"
 #include "../include/overlay.h"
 #include "../include/recording.h"
@@ -8,9 +15,30 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Kept in its original FAR_DATA unit by the native build selection. */
+/* The handle from which the overlay manager reads the program file; the
+ * variable _OvrDosHandle of the C library. It has a data segment of its
+ * own. */
 int SETUP_FAR setup_engine_overlay_handle;
 
+/* [0D78:000B] Start the engine: disk errors, search for drives, extended
+ * memory, keyboard and files.
+ *
+ *   overlay_name    the program file with overlays; null leaves the overlay
+ *                   manager and its interrupt alone
+ *   minimum_memory  bytes that must be free
+ *   extended_memory_bytes   size of the pool in extended memory
+ *   flag            1: let the overlay manager use expanded and extended
+ *                   memory (here two stubs, files.c)
+ *   returns         1 after an error, which has been printed; else 0
+ *
+ * With a program file setup_engine_int3f takes over INT 3Fh. It opens the
+ * file at each interrupt, calls the old handler, which is patched for that,
+ * and closes the file; so the handle of the manager is closed here. main
+ * passes null and 256 bytes, so of all this only the calls that are not under
+ * `if(overlay_name)` run.
+ *
+ * ORIGINAL: after an error the vector is put back, but the old handler stays
+ * patched. */
 int SETUP_FAR setup_engine_initialize(const char SETUP_FAR *overlay_name,
                           long minimum_memory,
                           unsigned long extended_memory_bytes, int flag)
@@ -65,8 +93,14 @@ int SETUP_FAR setup_engine_initialize(const char SETUP_FAR *overlay_name,
     return 0;
 }
 
-/* 0D95:0002, physically 0D78:01D2. Interrupt stack and chained-handler
- * protocol are explicit; the original patched handler returns with RETF. */
+/* [0D95:0002] Interrupt 3Fh: open the program file, call the overlay manager
+ * with the registers of the interrupt, and close the file. If the file cannot
+ * be opened, the user is asked for its disk and the path is found anew. SETUP
+ * does not install it.
+ *
+ * The two blocks of assembly take the registers from the stack, call the old
+ * handler, which ends with a far return here, and put the registers it
+ * returns back for the end of the interrupt. */
 void SETUP_CLEANUP_INTERRUPT SETUP_FAR setup_engine_int3f(void)
 {
     int found;
@@ -151,8 +185,13 @@ check_program:
 #endif
 }
 
-/* 0B46:0003..009B: all 152 bytes verified after symbolic OMF linking.
- * External cleanup services retain their original order and mutation points. */
+/* [0B46:0003] Undo what the start has changed: stop the drivers, the mouse, a
+ * recording and the keyboard handler, put back the video mode, give back the
+ * extended memory and restore the vector of INT 3Fh. The callers end the
+ * program after it.
+ *
+ * setup_cleanup_hook is called when it is set; nothing sets it. A damaged
+ * heap is reported, but nothing else is done about it. */
 void SETUP_FAR setup_file_cleanup(void)
 {
     setup_driver_shutdown();

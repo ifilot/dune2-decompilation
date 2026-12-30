@@ -82,7 +82,7 @@ int (far *memory_retry)(void) = memory_alloc_failure_exit;
 int memory_allocation_count = 0;        /* [DS:6374] blocks in use */
 char window_paging = 1;                 /* [DS:6376] wait at a full page */
 /* [DS:6377] The same for a file that cannot be opened: SETUP sets it so
- * (src/setup/main.c), but neither program calls it. */
+ * (src/setup/startup/main.c), but neither program calls it. */
 int (far *file_open_error_handler)(int kind, const char far *filename) = 0;
 int page_selected = 0;                  /* [DS:637B] the page drawn to */
 unsigned int page_segments[SCREEN_BUFFERS] = {0}; /* [DS:637D] */
@@ -104,7 +104,7 @@ long unused_6457 = 0;             /* [DS:6457] no reader, nor in SETUP */
 long unused_645b = 0;             /* [DS:645B] no reader, nor in SETUP */
 int ui_list_dirty = 0;                  /* [DS:645F] a widget list changed */
 /* [DS:6461] the languages, for the names of the text files; read only by
- * SETUP (src/setup/ui.c) */
+ * SETUP (src/setup/menus.c) */
 char language_codes[5][4] = {"ENG", "FRE", "GER", "ITA", "SPA"};
 int driver_selected_effects = 0;        /* [DS:6475] what installing the */
 int driver_selected_music = 0;          /* [DS:6477] effects, music and */

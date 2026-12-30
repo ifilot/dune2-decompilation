@@ -1,3 +1,7 @@
+/* Finds which state of the display retrace bit is the common one.
+ *
+ * Segment 0A70, 000B..0049. The game has it in
+ * src/dune2/engine/time/retrchk.c. */
 #include "../include/timer.h"
 #ifdef __BORLANDC__
 #include <dos.h>
@@ -6,7 +10,12 @@ void harderr(int (*handler)());
 void hardretn(int result);
 #endif
 
-/* 0A6E:002B..006A. Sample while the timer countdown remains nonzero. */
+/* [0A70:000B] Read the retrace bit over and over for 15 timer ticks and count
+ * how often it is set. setup_retrace_status becomes 1 if it was set more
+ * often than clear, else 0.
+ *
+ * ORIGINAL: both counts are signed 16-bit numbers and are not guarded against
+ * wrapping. */
 void SETUP_FAR setup_retrace_sample(void)
 {
     register int failures;

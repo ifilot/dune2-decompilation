@@ -5,16 +5,18 @@
 #include "abi.h"
 #include "config.h"
 
-/* File catalogue, handles, preload, archive access and DOS adapters.
- * Structures follow proven 16-bit DOS layouts, not host pointer sizes. */
-/* Writing uses the application's catalogue/handle layer. */
+/* Files on disk, in archives and in extended memory; the routines are
+ * described in files.c. */
+/* config.c writes DUNE.CFG with these three. */
 int SETUP_FAR setup_file_open(const char SETUP_FAR *name, int mode);
 long SETUP_FAR setup_file_write(int handle, const void SETUP_FAR *buffer,
                                long size);
 void SETUP_FAR setup_file_close(int handle);
 
-/* Reading bypasses that layer and uses Borland's DOS file API. Host tests
- * must supply adapters with this DOS ABI, rather than POSIX declarations. */
+/* config.c reads DUNE.CFG with the DOS calls of the Borland library, past the
+ * routines above. The other declarations are for reading this source with
+ * another compiler; there they have to be supplied, with the arguments of
+ * DOS. */
 #ifdef __BORLANDC__
 #include <io.h>
 #include <fcntl.h>
@@ -27,10 +29,8 @@ int setup_dos_read(int handle, void *buffer, unsigned int size);
 int setup_dos_close(int handle);
 #endif
 
-/* Layout recovered from indexing and member access, not source types.
- * BC3.1 default byte structure packing is required. Non-Borland declarations
- * expose the dependencies for review; their pointer sizes are not DOS layouts.
- */
+/* The open files, the known files (layouts.h), and the routine that reports
+ * an error. It returns 0 to give up, else the operation is tried again. */
 
 extern struct setup_file_slot SETUP_FAR setup_file_slots[20];
 extern struct setup_file_catalogue_entry SETUP_FAR setup_file_catalogue[];
@@ -44,7 +44,7 @@ int SETUP_FAR setup_file_catalogue_find(const char SETUP_FAR *name);
 int SETUP_FAR setup_file_retry(int error, char SETUP_FAR *name);
 void SETUP_FAR setup_file_fatal(int error, const char SETUP_FAR *context);
 
-/* External contracts retaining address names where semantic naming is pending. */
+/* Counts the DOS calls and file services under way; not 0 while one runs. */
 extern char setup_file_activity;
 int SETUP_FAR setup_file_dos_close(int descriptor);
 unsigned int SETUP_FAR setup_file_dos_write(int descriptor,
@@ -77,9 +77,14 @@ long setup_dos_seek(int descriptor, long position, int origin);
 #define setup_dos_seek lseek
 #endif
 
+/* Drives count from 0 for A:, but setup_file_found_drive and the result of
+ * setup_file_find_drive are one higher, with 0 or -1 for none. */
 extern char setup_file_search_drives;
 extern int setup_file_found_drive;
 extern char setup_file_highest_drive;
+
+/* Whether setup_file_initialize loads files into extended memory, and the
+ * text it shows before. */
 extern unsigned char setup_file_preload_enabled;
 extern const char SETUP_FAR *setup_file_preload_text;
 int SETUP_FAR setup_100d_0031(int drive);
@@ -108,7 +113,7 @@ long SETUP_FAR setup_file_seek(int handle, long position, int origin);
 int SETUP_FAR setup_file_force_preload(const char SETUP_FAR *name); /* 0895:1BB4 */
 int SETUP_FAR setup_file_resize(int handle, long size); /* 0895:1C4D */
 
-/* Compatibility entries preserve unspecified cdecl argument lists. */
+/* Stubs that take any arguments and return 0. */
 int SETUP_FAR setup_0894_0006();
 int SETUP_FAR setup_0894_000f();
 

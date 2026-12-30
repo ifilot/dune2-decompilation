@@ -1,3 +1,15 @@
+/* The screen of the menus in text mode: centred text, boxes with a shadow,
+ * and a background of grey blocks. SETUP only; the game has no such file.
+ *
+ * Segment 06D8, 0005..0522.
+ *
+ * Lines count from 1 to 25 and columns from 1 to 80, as in the Borland
+ * library. Boxes and texts are centred: column = (82 - width) / 2. The
+ * attribute in setup_device_text_attribute is used where a routine takes
+ * none. Single characters go through the BIOS (platform/video.asm).
+ *
+ * Characters of the IBM set used here: B0h grey block, C9h CDh BBh BAh CCh
+ * B9h C8h BCh the double frame. */
 #include "../include/screen.h"
 #ifdef __BORLANDC__
 #include <conio.h>
@@ -11,32 +23,41 @@ long biostime(int,long);
 #endif
 #include <string.h>
 
-/* 06D8:0005 */
+/* [06D8:0005] Fill the screen with grey blocks.
+ *
+ * ORIGINAL: it writes 4000 characters, the size of the screen in bytes; the
+ * screen has 2000 characters. */
 void SETUP_FAR setup_screen_fill_background(void)
 {
     gotoxy(1,1);
     setup_screen_repeat(0xB0,setup_device_text_attribute,4000);
 }
-/* 06D8:002C */
+
+/* [06D8:002C] Print a text in the middle of the current line. */
 void SETUP_FAR setup_screen_print(const char SETUP_FAR *text)
 {
     gotoxy((82-strlen(text))>>1,wherey());
     setup_screen_print_attribute(text,setup_device_text_attribute);
 }
-/* 06D8:0065 */
+
+/* [06D8:0065] Sound the speaker for a fifth of a second. */
 void SETUP_FAR setup_screen_beep(void)
 {
     sound(800);
     delay(200);
     nosound();
 }
-/* 06D8:0083 */
+
+/* [06D8:0083] Clear a line, and leave the cursor at its start. */
 void SETUP_FAR setup_screen_clear_row(int row)
 {
     gotoxy(1,row);
     clreol();
 }
-/* 06D8:009B */
+
+/* [06D8:009B] Draw a box and hide the cursor. With a title the box gets a
+ * line for it and one that separates it from the rest; both count in the
+ * height. */
 void SETUP_FAR setup_screen_raw_box(int top, register int width, int height,
                                    const char SETUP_FAR *title)
 {
@@ -77,7 +98,9 @@ void SETUP_FAR setup_screen_raw_box(int top, register int width, int height,
     setup_screen_put(0xBC,setup_device_text_attribute);
     gotoxy(left,top);
 }
-/* 06D8:023A */
+
+/* [06D8:023A] Draw one inner line of a box from the cursor on: two edges,
+ * blanks between them. */
 void SETUP_FAR setup_screen_box_row(int width)
 {
     setup_screen_put(0xBA,setup_device_text_attribute);
@@ -85,19 +108,25 @@ void SETUP_FAR setup_screen_box_row(int width)
     gotoxy(wherex()+width-2,wherey());
     setup_screen_put(0xBA,setup_device_text_attribute);
 }
-/* 06D8:028B: the attribute byte is sign-extended for textattr. */
+
+/* [06D8:028B] Set the attribute for all that follows: colour in the low four
+ * bits, background in the next three, blinking in the last.
+ * EXACT: the sign extension of the byte for textattr. */
 void SETUP_FAR setup_screen_attribute(unsigned char attribute)
 {
     setup_device_text_attribute=attribute;
     textattr((signed char)attribute);
 }
-/* 06D8:02A1 */
+
+/* [06D8:02A1] Print a text from the cursor on in the given attribute. */
 void SETUP_FAR setup_screen_print_attribute(const char SETUP_FAR *text,
                                            unsigned char attribute)
 {
     while(*text) setup_screen_put(*text++,attribute);
 }
-/* 06D8:02C6 */
+
+/* [06D8:02C6] Move the cursor to line 26, below the screen, so that it is not
+ * seen. Nothing in the program calls it. */
 void SETUP_FAR setup_screen_cursor(void)
 {
     setup_screen_cursor_registers.h.ah=2;
@@ -105,7 +134,13 @@ void SETUP_FAR setup_screen_cursor(void)
     setup_screen_cursor_registers.h.bh=0;
     int86(0x10,&setup_screen_cursor_registers,&setup_screen_cursor_registers);
 }
-/* 06D8:02F1 */
+
+/* [06D8:02F1] Draw a box with a shadow. A large one opens from its middle:
+ * each step is two larger both ways and takes one tick of the BIOS clock,
+ * 1/18 second.
+ *
+ * ORIGINAL: the BIOS count starts again at midnight. A step that begins on
+ * the last tick of the day waits for a count that comes a day later. */
 void SETUP_FAR setup_screen_box(int top,int width,int height,
                                const char SETUP_FAR *title)
 {
@@ -138,7 +173,9 @@ void SETUP_FAR setup_screen_box(int top,int width,int height,
         setup_screen_shadow(current_top,current_width,current_height);
     }
 }
-/* 06D8:0424 */
+
+/* [06D8:0424] Draw the shadow of a box: a line below it and two columns to
+ * its right. Sets the attribute to 31. */
 void SETUP_FAR setup_screen_shadow(int top,int width,int height)
 {
     int i;
@@ -159,12 +196,15 @@ void SETUP_FAR setup_screen_shadow(int top,int width,int height)
     }
     setup_screen_attribute(31);
 }
-/* 06D8:04B8 */
+
+/* [06D8:04B8] Throw away the keys typed so far. */
 void SETUP_FAR setup_screen_flush_keyboard(void)
 {
     while(kbhit()) getch();
 }
-/* 06D8:04CD */
+
+/* [06D8:04CD] Put the background back where a box with its shadow was; the
+ * arguments are those of setup_screen_box. Sets the attribute to 31. */
 void SETUP_FAR setup_screen_clear(int top,int width,int height)
 {
     int left;

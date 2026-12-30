@@ -9,6 +9,10 @@ union REGS {
  struct { unsigned char al,ah,bl,bh,cl,ch,dl,dh; } h;
 };
 #endif
+
+/* The routines of graphics/screen.c, and the two of platform/video.asm that
+ * put characters on the screen. The two unions hold the registers of a BIOS
+ * call each. */
 extern union REGS setup_screen_box_registers; /* DS:1B32 */
 extern union REGS setup_screen_cursor_registers; /* DS:1B42 */
 void SETUP_FAR setup_screen_repeat(unsigned char, unsigned char, int); /* 072A:000D */

@@ -32,6 +32,7 @@ unsigned char text_second[128] = {
     ' ',  'e',  'i',  'u',  ',',  '.',  'o',  'a',  /* 'd' */
     'n',  's',  'r',  'c',  't',  'l',  'a',  'i',  /* 'u' */
     'l',  'e',  'o',  'i',  'r',  'a',  't',  'p',  /* 'p' */
+    /* v1.07: the last letter is 'm'; v1.0 has the byte 128 there. */
     'e',  'a',  'o',  'i',  'p',  ' ',  'b',  'm'   /* 'm' */
 };
 /* clang-format on */

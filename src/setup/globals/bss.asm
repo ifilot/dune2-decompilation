@@ -1,6 +1,12 @@
-; Complete assigned application BSS storage, DS:1A7C..1D8C.
-; Named unknown reservations preserve backing and offsets; they do not
-; identify original owners, declarations, buffer capacities or alignment.
+; The uninitialized variables of the program, DS:1A7C to 1D8C, behind those of
+; the initialized data (the other files of this directory). The files that use
+; them declare them in their headers.
+;
+; A name setup_bss_unknown_ and an address is a place that no instruction
+; names. Most of them are the rest of an array whose first bytes are named:
+; the program reaches it through those. The comments say so where the same
+; array is known from DUNE2.EXE (src/dune2/engine/memory/engdata.c,
+; engine/text/window.c).
 APP_REGS struc
  reg_ax dw ?
  reg_bx dw ?
@@ -50,7 +56,8 @@ dw ?
 ; DS:1A96, 5 bytes
 public _setup_bss_unknown_1a96
 _setup_bss_unknown_1a96 label byte
-db 5 dup (?) ; Unknown owner; assigned reservation only.
+; not known
+db 5 dup (?)
 ; DS:1A9B, 1 bytes
 public _setup_file_preload_enabled
 _setup_file_preload_enabled label byte
@@ -58,7 +65,8 @@ db ?
 ; DS:1A9C, 4 bytes
 public _setup_bss_unknown_1a9c
 _setup_bss_unknown_1a9c label dword
-db 4 dup (?) ; Unknown owner; assigned reservation only.
+; not known
+db 4 dup (?)
 ; DS:1AA0, 28 bytes
 public _setup_pools
 _setup_pools label APP_POOL
@@ -95,7 +103,8 @@ db 2 dup (?)
 ; DS:1AE3, 79 bytes
 public _setup_bss_unknown_1ae3
 _setup_bss_unknown_1ae3 label byte
-db 79 dup (?) ; Unknown owner; assigned reservation only.
+; rest of setup_questions_answer, 81 bytes in all
+db 79 dup (?)
 ; DS:1B32, 16 bytes
 public _setup_screen_box_registers
 _setup_screen_box_registers label byte
@@ -143,7 +152,8 @@ db ?
 ; DS:1B67, 3 bytes
 public _setup_bss_unknown_1b67
 _setup_bss_unknown_1b67 label byte
-db 3 dup (?) ; Unknown owner; assigned reservation only.
+; not known; the last two are an int that nothing reads
+db 3 dup (?)
 ; DS:1B6A, 80 bytes
 public _setup_engine_overlay_path
 _setup_engine_overlay_path label byte
@@ -151,7 +161,9 @@ db 80 dup (?)
 ; DS:1BBA, 27 bytes
 public _setup_bss_unknown_1bba
 _setup_bss_unknown_1bba label byte
-db 27 dup (?) ; Unknown owner; assigned reservation only.
+; 15 bytes of setup_engine_overlay_path (95 in all), 10 not used here
+; (DUNE.CFG in DUNE2.EXE) and the first of the flags below
+db 27 dup (?)
 ; DS:1BD5, 30 bytes
 public _setup_graphics_allocation_flags
 _setup_graphics_allocation_flags label byte
@@ -159,7 +171,8 @@ dw 15 dup (?)
 ; DS:1BF3, 32 bytes
 public _setup_bss_unknown_1bf3
 _setup_bss_unknown_1bf3 label byte
-db 32 dup (?) ; Unknown owner; assigned reservation only.
+; rest of the flags, one word for each of 32 pages
+db 32 dup (?)
 ; DS:1C13, 2 bytes
 public _setup_error_y, _setup_geometry_y
 _setup_error_y label word
@@ -203,7 +216,8 @@ db ?
 ; DS:1C22, 80 bytes
 public _setup_bss_unknown_1c22
 _setup_bss_unknown_1c22 label byte
-db 80 dup (?) ; Unknown owner; assigned reservation only.
+; rest of setup_ui_text_buffer, 81 bytes in all
+db 80 dup (?)
 ; DS:1C72, 4 bytes
 public _setup_graphics_palette
 _setup_graphics_palette label dword
@@ -215,7 +229,8 @@ db 80 dup (?)
 ; DS:1CC6, 15 bytes
 public _setup_bss_unknown_1cc6
 _setup_bss_unknown_1cc6 label byte
-db 15 dup (?) ; Unknown owner; assigned reservation only.
+; rest of setup_engine_source_directory, 95 bytes in all
+db 15 dup (?)
 ; DS:1CD5, 2 bytes
 public _setup_disk_error
 _setup_disk_error label word
@@ -232,7 +247,8 @@ dd ?
 ; DS:1CDF, 1 bytes
 public _setup_bss_unknown_1cdf
 _setup_bss_unknown_1cdf label byte
-db 1 dup (?) ; Unknown owner; assigned reservation only.
+; not known, perhaps only the filling to an even address
+db 1 dup (?)
 ; DS:1CE0, 14 bytes
 public _setup_driver_derived_name
 _setup_driver_derived_name label byte
@@ -304,7 +320,8 @@ db ?
 ; DS:1D38, 84 bytes
 public _setup_bss_unknown_1d38
 _setup_bss_unknown_1d38 label byte
-db 84 dup (?) ; Unknown owner; assigned reservation only.
+; rest of setup_geometry_buffer, 85 bytes in all
+db 84 dup (?)
 _setup_application_bss_end label byte
 _BSS ends
 DGROUP group _BSS

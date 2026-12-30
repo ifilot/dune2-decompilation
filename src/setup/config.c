@@ -1,13 +1,19 @@
-/* Configuration file I/O and in-place codec, in original function order.
- * Keep the original failure behavior and buffer mutations.
- */
+/* The file DUNE.CFG: ten bytes with the choices of the user (config.h), read,
+ * written, encoded and decoded.
+ *
+ * Segment 085E, 0002..016F. The game has the same routines in
+ * src/dune2/engine/files/config.c. */
 #include "config.h"
 #include "files.h"
 
-/* 085E:0002. The caller's buffer remains encoded on every return path.
- * An unsuccessful open is still passed to write and close; the library owns
- * that failure handling. Close's return value is ignored.
- */
+/* [085E:0002] Encode the bytes and write them to the file; 1 if all ten were
+ * written, else 0. The buffer of the caller stays encoded.
+ *
+ * ORIGINAL: the result of setup_file_open is not tested. It is never -1 here:
+ * when the file cannot be created, the error handler that main installs ends
+ * the program (diagnostics/errors.c). So 0 is returned only when the disk is
+ * full; when DOS reports an error, setup_file_write goes on in its loop (see
+ * DEFECT there). */
 int SETUP_FAR setup_config_write(const char SETUP_FAR *name,
                                unsigned char SETUP_FAR *config)
 {
@@ -22,11 +28,12 @@ int SETUP_FAR setup_config_write(const char SETUP_FAR *name,
     return result;
 }
 
-/* 085E:0064. The raw DOS path intentionally bypasses the file catalogue.
- * Open failure leaves the buffer unchanged. A short/error read can change
- * part of it and is never decoded. A full read is closed before decoding;
- * invalid checksums still leave bytes 0..7 decoded.
- */
+/* [085E:0064] Read the file and decode the bytes; 1, or 0 if there is no
+ * file, if it is too short or if its checksum is wrong. It is read with DOS
+ * calls, so a missing file does not bring up the error handler.
+ *
+ * ORIGINAL: after a short read part of the buffer has changed and is not
+ * decoded; after a wrong checksum all of it has changed. */
 int SETUP_FAR setup_config_read(const char SETUP_FAR *name,
                               unsigned char SETUP_FAR *config)
 {
@@ -43,13 +50,10 @@ int SETUP_FAR setup_config_read(const char SETUP_FAR *name,
     return setup_config_decode(config);
 }
 
-/* Reconstructed from v1.0 SETUP.EXE, 085E:00C5 and 085E:0110.
- * BC3.1 -ml emits all 75 encoder bytes and all 96 decoder bytes exactly.
- * Local declaration order, compound assignments, and explicit return branches
- * retain the original code generation; do not simplify without the exact gate.
- * Both functions mutate in place, even when checksum validation fails.
- * Byte 8 is untouched. Byte 9 remains the encoded checksum after decoding.
- */
+/* [085E:00C5] Encode bytes 0 to 7: the number of bytes still to come (7 for
+ * the first, 0 for the last) is added to each, and the sum XORed with A5h.
+ * Byte 9 becomes the sum of the plain bytes, XOR A5h. Byte 8 is left as it
+ * is. */
 
 void setup_config_encode(unsigned char SETUP_FAR *config)
 {
@@ -66,6 +70,10 @@ void setup_config_encode(unsigned char SETUP_FAR *config)
     }
     config[SETUP_CONFIG_OFFSET_CHECKSUM] = checksum ^ SETUP_CONFIG_CODEC_XOR_KEY;
 }
+
+/* [085E:0110] The reverse of setup_config_encode; 1 if the checksum is
+ * right, else 0. The bytes are decoded in either case; byte 9 stays as it
+ * was read. */
 int setup_config_decode(unsigned char SETUP_FAR *config)
 {
     unsigned char SETUP_FAR *p;

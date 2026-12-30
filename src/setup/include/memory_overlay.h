@@ -1,8 +1,10 @@
+/* As memory.h, but some routines have their address as name here.
+ * drivers/overlay.c includes this one. */
 #ifndef DUNE2_SETUP_MEMORY_H
 #define DUNE2_SETUP_MEMORY_H
 #include "../config.h"
 
-/* Original DS globals. Names describe observations, not recovered symbols. */
+/* The heap; see memory.h. */
 extern unsigned long setup_memory_low_water;
 extern unsigned long setup_memory_peak_used;
 extern unsigned long setup_memory_initial_capacity;
@@ -33,7 +35,7 @@ int SETUP_FAR setup_memory_file_save(const char SETUP_FAR *name, const void SETU
 int SETUP_FAR setup_memory_file_append(const char SETUP_FAR *name, const void SETUP_FAR *buffer, unsigned long size);
 void SETUP_FAR * SETUP_FAR setup_0817_007b(const void SETUP_FAR *pointer, unsigned long displacement);
 
-/* Extended-memory allocation and pointer services remain separate contracts. */
+/* Extended memory, pointers, and the way out after an error. */
 void SETUP_FAR * SETUP_FAR setup_pool_allocate(unsigned long size, int flags);
 int SETUP_FAR setup_pool_is_token(const void SETUP_FAR *buffer);
 void SETUP_FAR setup_pool_release(void SETUP_FAR *buffer);

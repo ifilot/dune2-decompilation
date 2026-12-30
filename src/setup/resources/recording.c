@@ -1,9 +1,29 @@
+/* Recording of the user's input to a file, and its replay. SETUP only calls
+ * it to stop a recording, at the end, and there never is one.
+ *
+ * Segment 0AB2, 0007..01D9. The game has it in
+ * src/dune2/engine/input/inputrec.c.
+ *
+ * A record is a key word (input/keyboard.asm) and the ticks that passed
+ * before it; the record of a pointer event also holds the pointer position,
+ * two words. Those are the key words 41h..44h, of which 41h and 42h are the
+ * mouse buttons, and 2Dh, pointer moved. The keyboard code writes the
+ * records, and reads all but the first one of a replay. */
 #include "../include/recording.h"
 #include "../files.h"
 #include <stdlib.h>
 
-/* 0AB2:0007..01DA: all 467 bytes verified after symbolic OMF linking.
- * Tests intercept file/input/PRNG dependencies; their internals remain external. */
+/* [0AB2:0007] Stop (0), start recording into a file (1), or start replaying
+ * one (2). `name` is the file; it is not used to stop.
+ *
+ * Recording writes a new file. Input flag 800h, which also queues keys let
+ * go, is set while it runs, and a first record with the pointer position is
+ * posted. A replay call opens the file if none is open, reads one record from
+ * it and, if that record has a position, moves the pointer there. Both seed
+ * the two random generators with fixed values when they open the file.
+ *
+ * ORIGINAL: a replay does not check that the file opened, and it checks the
+ * read of the second word only, not that of the key word before it. */
 void SETUP_FAR setup_recording_set_mode(int mode, const char SETUP_FAR *name)
 {
     int old_search;

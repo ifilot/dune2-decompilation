@@ -1,4 +1,25 @@
-; Generated from production definitions only; native field emission order.
+; The table of the graphics driver, the state of keyboard, mouse and clocks,
+; and the palette cache.
+;
+; DS:0E74 to 1609, part 7 of 7 of the initialized data of the program.
+;
+; In order: the entries of the graphics driver, far pointers that are filled
+; in when a driver is loaded (graphics/initialize.c); the option bits of the
+; keyboard and the record of a recording (input/keyboard.asm); the characters
+; and the path of a box (graphics/console.asm); the mouse pointer
+; (input/mouse.asm, graphics/cursor.asm); 768 bytes with the colours last sent
+; to the DAC (graphics/palette.asm), at first words of FFh; the state of the
+; random numbers (platform/random.asm); the counters of the clock
+; (platform/clock.asm).
+;
+; How to read this file. The extrn lines name what the data may point to; most
+; are not used here, the seven files share one list. Then come the names, each
+; behind an org with its offset from DS:0E74. A piece of data that two parts
+; of the program know by different names has both at the same org. The bytes
+; follow in the last part, again with an org for each piece, and the pointers
+; behind them, because the original has its relocations in that order. The
+; names with an address, setup_application_state_... and _text_..., are for
+; pieces that are only reached through a pointer or not at all.
 extrn _setup_error_io_failure:far
 extrn _setup_application_retry_default:far
 extrn _setup_geometry_wait:far
@@ -1107,7 +1128,7 @@ db 1,0,0,1,0,1,0,1,0,0,1,2
 org 298
     db -1,0,0,-1,0,1,0,-1,0,0,-1,2,0,0,-1
 org 313
-    db 0 ; observed one-byte alignment
+    db 0 ; fills up to an even address
 org 314
     dw 0
 org 316

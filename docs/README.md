@@ -2,7 +2,7 @@
 
 - [building.md](building.md): what makes the bytes match
 - [original-defects-notes.txt](original-defects-notes.txt): apparent bugs of
-  the original; comments marked `DEFECT:` in the source refer to it
+  the game and of SETUP.EXE; comments marked `DEFECT:` in the source refer to it
 - [v107-changes.txt](v107-changes.txt): what changed from version 1.0 to 1.07
   and why
 - [v107-changes-code.txt](v107-changes-code.txt): the same, routine by routine

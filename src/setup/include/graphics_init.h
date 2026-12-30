@@ -1,6 +1,9 @@
 #ifndef DUNE2_SETUP_GRAPHICS_INIT_H
 #define DUNE2_SETUP_GRAPHICS_INIT_H
 #include "../config.h"
+
+/* graphics/initialize.c. The segments and capacities of the page buffers have
+ * 16 entries each. The addresses are those of the data segment. */
 extern const char SETUP_FAR *setup_graphics_driver_names[]; /* DS:0A08 */
 extern unsigned char setup_graphics_driver_state[]; /* DS:0E74 */
 extern const char SETUP_FAR *setup_graphics_driver_error; /* DS:037A */

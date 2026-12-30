@@ -1,4 +1,20 @@
-; Generated from production definitions only; native field emission order.
+; The state of the sound drivers and the tables that name their files.
+;
+; DS:0A7A to 0D8F, part 5 of 7 of the initialized data of the program.
+;
+; Two records of the same form, setup_app_driver_state_a and _b, and one for
+; digitized sound; then the table of the names per device,
+; setup_driver_choices_b and _a, with the texts behind it. drivers/driver.c
+; and include/driver.h describe the fields.
+;
+; How to read this file. The extrn lines name what the data may point to; most
+; are not used here, the seven files share one list. Then come the names, each
+; behind an org with its offset from DS:0A7A. A piece of data that two parts
+; of the program know by different names has both at the same org. The bytes
+; follow in the last part, again with an org for each piece, and the pointers
+; behind them, because the original has its relocations in that order. The
+; names with an address, setup_application_state_... and _text_..., are for
+; pieces that are only reached through a pointer or not at all.
 extrn _setup_error_io_failure:far
 extrn _setup_application_retry_default:far
 extrn _setup_geometry_wait:far
@@ -1403,7 +1419,7 @@ org 775
 org 784
     db 'ALFX',0
 org 789
-    db 0 ; observed one-byte alignment
+    db 0 ; fills up to an even address
 org 172
     dd DGROUP:_setup_driver_filename_sbdig
 org 176

@@ -1,8 +1,36 @@
-; SETUP.EXE v1.0 compression routines, original hand-written 8086 ASM.
+; The decoders of the two compressed forms of resources: format 4, back
+; references and runs, and format 3, runs alone. resources/load.c picks one by
+; the number in the file.
+;
+; Segment 1292, 000E..019A. The same source as
+; src/dune2/engine/files/decode.asm. The encoder for format 4 is in lcw.asm.
+;
+; Main data: the scratch words of both, in the code segment, so neither
+; decoder is reentrant.
+;
+; How the routines relate: both are called from C, and setup_resource_decode4
+; also from graphics/raster.asm; it normalizes its two pointers with
+; setup_decoder_normalize_axdx (memory/copy.asm).
 extrn _setup_decoder_normalize_axdx:far
 DECODER_TEXT segment byte public 'CODE'
 assume cs:DECODER_TEXT
 public _setup_resource_decode4,_setup_resource_decode3
+
+; [1292:000E] unsigned far setup_resource_decode4(void far *source,
+;     void far *target, unsigned limit)
+; Decodes a format 4 stream (GUESS: the form usually called LCW or "format
+; 80") and returns the number of bytes written, at most limit. A command and
+; what follows it:
+;   0cccpppp pppppppp   copy c+3 bytes from p bytes back
+;   80h                 end of the stream
+;   10cccccc            c literal bytes follow
+;   11cccccc pos        copy c+3 bytes from position pos of the target
+;   FEh count value     fill count bytes with value
+;   FFh count pos       copy count bytes from position pos
+; count and pos are words, low byte first; positions count from the start of
+; the target. A command that would pass the limit is cut short. Keeps all
+; registers but AX; leaves the direction flag clear. Neither pointer is
+; normalized again, so each side stays in one segment.
 _setup_resource_decode4:
 L000E:
     push bp
@@ -23,6 +51,7 @@ L0016:
 L0017:
     push si
 L0018:
+    ; DS:SI = source, ES:DI = target.
     mov ax,word ptr [bp+06h]
 L001B:
     mov dx,word ptr [bp+08h]
@@ -43,6 +72,7 @@ L0032:
 L0034:
     mov es,dx
 L0036:
+    ; The limit gives the offset at which the output ends.
     mov dx,word ptr [bp+0eh]
 L0039:
     mov word ptr cs:decoder_start,di
@@ -51,14 +81,16 @@ L003E:
 L0040:
     mov word ptr cs:decoder_end,dx
 L0045:
+    ; From here BP is the target segment, not the frame pointer.
     cld
 L0046:
-    mov bx,si
+    mov bx,si                           ; DX:BX keeps the source pointer
 L0048:
     mov dx,ds
 L004A:
     mov bp,es
 L004C:
+    ; room = the bytes still allowed; stop when none are.
     mov ax,cs:decoder_end
 L0050:
     sub ax,di
@@ -77,6 +109,7 @@ L005D:
 L005F:
     js L008C
 L0061:
+    ; 0cccpppp pppppppp: copy c+3 bytes from p bytes back. CX = the count.
     mov ah,al
 L0063:
     and ah,0fh
@@ -99,6 +132,7 @@ L0078:
 L007A:
     mov cx,word ptr cs:decoder_remaining
 L007F:
+    ; AX = p, the distance back; copy from the target.
     lodsb
 L0080:
     mov bx,si
@@ -113,6 +147,7 @@ L0088:
 L008A:
     jmp short L004C
 L008C:
+    ; Bit 7 set: a copy or fill, the end, or literal bytes.
     test al,040h
 L008E:
     jne L00B4
@@ -121,6 +156,7 @@ L0090:
 L0092:
     je L00AB
 L0094:
+    ; 10cccccc: c literal bytes.
     mov cl,al
 L0096:
     and cx,03fh
@@ -137,12 +173,14 @@ L00A7:
 L00A9:
     jmp short L004C
 L00AB:
+    ; The end: AX = bytes written.
     mov ax,di
 L00AD:
     sub ax,word ptr cs:decoder_start
 L00B2:
     jmp short L00FB
 L00B4:
+    ; 11cccccc: CX = c+3, the count of the plain copy.
     mov cl,al
 L00B6:
     and cx,03fh
@@ -153,6 +191,7 @@ L00BC:
 L00BE:
     jne L00D7
 L00C0:
+    ; FEh: fill CX bytes with one value.
     lodsw
 L00C1:
     mov cx,ax
@@ -171,6 +210,7 @@ L00D2:
 L00D4:
     jmp near ptr L004C
 L00D7:
+    ; FFh: a copy with a count of its own.
     cmp al,0ffh
 L00D9:
     jne L00DE
@@ -179,6 +219,7 @@ L00DB:
 L00DC:
     mov cx,ax
 L00DE:
+    ; The source of the copy is the target itself, at a position.
     lodsw
 L00DF:
     mov bx,si
@@ -216,11 +257,26 @@ L0102:
     pop bp
 L0103:
     retf
+
+; Scratch of setup_resource_decode4. The last two words are not used.
 decoder_start dw 0
 decoder_remaining dw 0
 decoder_end dw 0
 decoder_reserved0 dw 0
 decoder_reserved1 dw 0
+
+; [1292:010E] unsigned far setup_resource_decode3(unsigned source_segment,
+;     unsigned target_segment)
+; Decodes a format 3 stream; both buffers start at offset 0 of their segment.
+; The stream starts with a word (skipped), a 32-bit length of the output, a
+; word n and n more bytes (skipped). Then runs, by their first byte:
+;   0          a count word, high byte first, and a value
+;   80h..FFh   negative: that many times the byte that follows
+;   01h..7Fh   that many literal bytes
+; Returns the sum of the run lengths (16 bits). Keeps all registers but AX;
+; leaves the direction flag clear.
+; ORIGINAL: decoding stops only when the length is used up exactly; a run that
+; passes the end makes the count wrap round.
 _setup_resource_decode3:
 L010E:
     push bp
@@ -255,9 +311,10 @@ L0128:
 L012A:
     xor si,si
 L012C:
+    ; Skip the first word, read the length, skip the n bytes.
     add si,02h
 L012F:
-    mov bx,word ptr [si]
+    mov bx,word ptr [si]                ; DX:BX = bytes left
 L0131:
     mov dx,word ptr [si+02h]
 L0134:
@@ -267,6 +324,7 @@ L0137:
 L0138:
     add si,ax
 L013A:
+    ; CX is 0 here: it was used up by the run before.
     mov cl,byte ptr [si]
 L013C:
     inc si
@@ -277,6 +335,7 @@ L013F:
 L0141:
     js L015E
 L0143:
+    ; Literal bytes: words, then the odd one.
     add word ptr cs:decoder_count,cx
 L0148:
     call L0173
@@ -301,6 +360,7 @@ L015C:
 L015E:
     neg cl
 L0160:
+    ; A repeated byte.
     call L0173
 L0163:
     lodsb
@@ -316,6 +376,9 @@ L016F:
     jne L013A
 L0171:
     jmp short L018E
+
+; Called before each run is written: takes its length CX from the bytes left
+; in DX:BX and moves ES:DI on to an offset below 16. Changes AX.
 L0173:
     sub bx,cx
 L0175:
@@ -342,6 +405,8 @@ L0188:
     and di,0fh
 L018B:
     ret
+
+; Bytes of all runs so far.
 decoder_count dw 0
 L018E:
     pop si

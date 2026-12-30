@@ -55,7 +55,8 @@ _sprite_scratch_segment label byte
     dw     0
 ; [DS:662C] The size of the work area in bytes. No reader in the
 ; program: nothing checks a sprite against it. The routine of SETUP that
-; makes sprites leaves one unpacked that is larger (src/setup/sprite.asm).
+; makes sprites leaves one unpacked that is larger
+; (src/setup/graphics/sprite.asm).
 _sprite_scratch_capacity label byte
     dw     0
 ; [DS:662E] The segments of the priority page and of the cover page, set

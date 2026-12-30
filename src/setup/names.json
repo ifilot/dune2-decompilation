@@ -1,5 +1,5 @@
 {
-  "description": "Assigned names based on reconstructed behavior; these are not recovered original identifiers.",
+  "description": "Names given by what each routine does, with the address labels they replaced; the names of the original are not known.",
   "renames": {
     "setup_059e_0001": "setup_pool_query_manager",
     "setup_059e_005c": "setup_pool_initialize",

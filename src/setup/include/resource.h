@@ -2,8 +2,11 @@
 #define DUNE2_SETUP_RESOURCE_H
 #include "../files.h"
 #include "ui.h"
-extern unsigned int setup_resource_segments[]; /* DS08E9 */
-extern unsigned long setup_resource_capacities[]; /* DS0929 */
+
+/* resources/load.c. The two tables have 16 entries each, one for each page
+ * buffer. */
+extern unsigned int setup_resource_segments[]; /* DS:08E9 */
+extern unsigned long setup_resource_capacities[]; /* DS:0929 */
 void SETUP_FAR * SETUP_FAR setup_resource_slot(unsigned int); /* 0A6A:000F */
 unsigned int SETUP_FAR setup_resource_decode3(unsigned int,unsigned int); /* 1292:010E */
 unsigned int SETUP_FAR setup_resource_decode4(const void SETUP_FAR *,void SETUP_FAR *,unsigned int); /* 1292:000E */

@@ -2,7 +2,11 @@
 #define DUNE2_SETUP_MEMORY_H
 #include "../config.h"
 
-/* Original DS globals. Names describe observations, not recovered symbols. */
+/* The heap (memory/allocator.c). setup_memory_low_water is the least that was
+ * free after an allocation, setup_memory_peak_used the most that was in use,
+ * setup_memory_initial_capacity the largest free block before the first one,
+ * setup_memory_allocation_count the number of blocks in use.
+ * setup_memory_retry is called when the heap is exhausted. */
 extern unsigned long setup_memory_low_water;
 extern unsigned long setup_memory_peak_used;
 extern unsigned long setup_memory_initial_capacity;
@@ -15,6 +19,9 @@ void SETUP_FAR setup_memory_free(void SETUP_FAR *buffer);
 void SETUP_FAR * SETUP_FAR setup_memory_reallocate(void SETUP_FAR *buffer, unsigned long size);
 long SETUP_FAR setup_memory_largest_block(void);
 unsigned long SETUP_FAR setup_memory_total_free(void);
+
+/* memory/utilities.c: a stepwise change of numbers, the digits of a number,
+ * and whole files. */
 extern int setup_interpolation_initialize;
 extern int SETUP_FAR *setup_interpolation_error;
 extern int SETUP_FAR *setup_interpolation_delta;
@@ -33,7 +40,8 @@ int SETUP_FAR setup_memory_file_save(const char SETUP_FAR *name, const void SETU
 int SETUP_FAR setup_memory_file_append(const char SETUP_FAR *name, const void SETUP_FAR *buffer, unsigned long size);
 void SETUP_FAR * SETUP_FAR setup_0817_007b(const void SETUP_FAR *pointer, unsigned long displacement);
 
-/* Extended-memory allocation and pointer services remain separate contracts. */
+/* Extended memory (memory/pool.c), pointers (memory/copy.asm), and the way
+ * out after an error. */
 void SETUP_FAR * SETUP_FAR setup_pool_allocate(unsigned long size, int flags);
 int SETUP_FAR setup_pool_is_token(const void SETUP_FAR *buffer);
 void SETUP_FAR setup_pool_release(void SETUP_FAR *buffer);

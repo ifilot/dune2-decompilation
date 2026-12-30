@@ -1,118 +1,185 @@
-; 0E62 scheduler, driver dispatch and VOC services. Original 8086 assembly.
-; Owns CS:000A..18E8; CS:0000..000A belongs to the preceding window wrapper.
-; Symbolic address operands have real OMF fixups; numeric values remain commands
-; and scalar constants. Lxxxx instruction labels retain original address provenance.
-; The OR BH,0 encodings contain overlapping IRET entrypoints used to restore flags.
+; Timers and sound drivers: up to sixteen periodic callbacks on the timer
+; interrupt, a host for sound drivers loaded from files, and a driver of its
+; own for VOC files and sound buffers.
+;
+; Segment 0E62, 000A..18E7. The same source as src/dune2/sound/audiodrv.asm:
+; apart from addresses the bytes are equal. That file has real names for
+; everything; here the labels are offsets in the segment. drivers/driver.c is
+; the user of this one. SETUP selects no driver when it starts, so the timer
+; and the driver slots stay empty there.
+;
+; Main data (all of it in the code segment, in front of the code)
+;   timer_...    the timer slots: callback, its DS, state, elapsed time and
+;                period. Slots 0 to 15 are for the program; slot 16 calls the
+;                handler of IRQ 0 that was there before.
+;   driver_...   the driver slots: command table, service timer, and whether
+;                the driver was initialized. The number of a slot is the
+;                handle that the callers use.
+;   builtin_..., descriptor_..., loaded_driver_...
+;                the built-in driver, its description, and the player it works
+;                with: a resident program entered through INT 66h whose file
+;                has "DIGPAK" in its header
+;   S0472 to S04B8, voc_...
+;                what the built-in driver is playing
+;
+; Values used below
+;   timer state  0 free, 1 stopped, 2 running
+;   play state, buffer state
+;                STATE_READY 0, STATE_PLAYING 2, STATE_DONE 3
+;   VOC block    0 end of the file, 1 sound, 2 sound at the rate set before,
+;                4 marker, 6 repeat from here, 7 end of the repeat. A block is
+;                a type byte, a length of three bytes and the data.
+;   sound_buffer a record of the callers: word pack code and word time constant
+;                of the VOC block, far pointer to the samples, long size
+;   the player   INT 66h with AX = 0688h play, 068Ah convert, 068Bh play what
+;                is converted, 068Ch capabilities, 068Eh callback in DX:BX,
+;                068Fh stop, 0693h divisor of the timer in DX. Capabilities:
+;                2h has a form of samples of its own, 8h takes over IRQ 0, 10h
+;                but accepts a divisor instead.
+; GUESS: what the services and capabilities of the player do is read from the
+; way they are used here; the player is not part of the program.
+;
+; How the routines relate
+;   Timers. setup_subsystem_0a87 installs the interrupt handler,
+;   setup_subsystem_0515, with the first timer. Every change of a period goes
+;   through setup_subsystem_0a0b to setup_subsystem_074c, which makes the
+;   shortest period the period of the interrupt; the handler counts it for
+;   each slot and calls the slots that are due.
+;   Drivers. setup_subsystem_0c37 enters a driver file in a slot. A driver has
+;   a table of numbered commands. The routines from setup_subsystem_0e18 on
+;   only load the number of a command and jump to setup_subsystem_04fe, which
+;   jumps to the routine of the driver.
+;   Built-in driver. Its commands are the routines from setup_subsystem_143b
+;   on, and setup_subsystem_08e0 and setup_subsystem_0920. A sound is played
+;   in pieces of at most 32768 bytes: the player calls setup_subsystem_1376 or
+;   setup_subsystem_140a at the end of a piece, and these start the next one.
+;   A player may need IRQ 0 for itself; then setup_subsystem_0f38 gives it
+;   away before each piece and setup_subsystem_08a2 takes it back afterwards.
+;
+; Many routines work with interrupts disabled. They begin with PUSHF, CLI and
+; take the flags back without POPF: OR BH,0 ends in the bytes CF 00, and CF is
+; IRET. The call to the label in the middle of that instruction (the equates
+; "Lxxxx equ Lyyyy+1") pops IP, CS and FLAGS and goes on behind the call.
 SUBSYS_TEXT segment byte public 'CODE'
 assume cs:SUBSYS_TEXT
-; Compact probe: first emitted byte has declared placement 0E62:000A.
+
+; ---------------------------------------------------------------------------
+; Timer state. A dword array is indexed with slot*4, a word array with slot*2.
+; Everything here starts as 0 except where the bytes below say otherwise.
 timer_count: ; CS:000A
-    ; zero-initialized CS state/stack
+    ; slots in use, without slot 16
     db 0,0
 timer_irq_busy: ; CS:000C
-    ; zero-initialized CS state/stack
+    ; 1 while the handler of IRQ 0 runs
     db 0,0
 timer_callbacks: ; CS:000E
-    ; zero-initialized CS state/stack
+    ; far pointers of slots 0..15, offset first
     db 0,0
 timer_callback_segments: ; CS:0010
-    ; zero-initialized CS state/stack
+    ; the segments, and the rest of the array
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0
 timer_chain_callback: ; CS:004E
-    ; zero-initialized CS state/stack
+    ; slot 16: the old handler
     db 0,0
 timer_chain_callback_segment: ; CS:0050
-    ; zero-initialized CS state/stack
+    ; and its segment
     db 0,0
 timer_data_segments: ; CS:0052
-    ; zero-initialized CS state/stack
+    ; DS for each callback
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0
 timer_states: ; CS:0074
-    ; zero-initialized CS state/stack
+    ; state of slots 0..15
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 timer_chain_state: ; CS:0094
-    ; zero-initialized CS state/stack
+    ; state of slot 16
     db 0,0
 timer_accumulators: ; CS:0096
-    ; zero-initialized CS state/stack
+    ; elapsed time of each slot, microseconds, dwords
     db 0,0
 timer_accumulators_high: ; CS:0098
-    ; zero-initialized CS state/stack
+    ; the high words, and the rest of the array
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0
 timer_periods: ; CS:00DA
-    ; zero-initialized CS state/stack
+    ; period of each slot, microseconds, dwords
     db 0,0
 timer_periods_high: ; CS:00DC
-    ; zero-initialized CS state/stack
+    ; the high words, and the rest of the array
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0
 timer_tick_period: ; CS:011E
-    ; zero-initialized CS state/stack
+    ; microseconds between two interrupts
     db 0,0
 timer_tick_period_high: ; CS:0120
-    ; zero-initialized CS state/stack
+    ; high word
     db 0,0
 old_timer_offset: ; CS:0122
-    ; zero-initialized CS state/stack
+    ; vector of IRQ 0 found at the start
     db 0,0
 old_timer_segment: ; CS:0124
-    ; zero-initialized CS state/stack
+    ; and its segment
     db 0,0
 timer_current_slot: ; CS:0126
-    ; zero-initialized CS state/stack
+    ; slot the handler is at
     db 0,0
 timer_minimum_period: ; CS:0128
-    ; zero-initialized CS state/stack
+    ; used by setup_subsystem_074c
     db 0,0
 timer_minimum_period_high: ; CS:012A
-    ; zero-initialized CS state/stack
+    ; high word
     db 0,0
 pit_divisor: ; CS:012C
-    ; zero-initialized CS state/stack
+    ; last one set, 0 = 65536
     db 0,0
+
+; Driver state.
 driver_tables: ; CS:012E
-    ; zero-initialized CS state/stack
+    ; far pointers to the command tables, 0 = free
     db 0,0
 driver_table_segments: ; CS:0130
-    ; zero-initialized CS state/stack
+    ; the segments, and the rest of the array
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0
 driver_timers: ; CS:016E
-    ; zero-initialized CS state/stack
+    ; service timer of each driver
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 driver_loaded: ; CS:018E
-    ; zero-initialized CS state/stack
+    ; 1 = initialized; the last four bytes are not used
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0
 S01B2:
-    ; zero-initialized CS state/stack
+    ; slot a loop is at; the last four bytes are not used
     db 0,0,0,0,0,0
 S01B8:
-    ; zero-initialized CS state/stack
+    ; timer being set up
     db 0,0
+
+; The stack of the interrupt handler, with a guard below it, the text "Test",
+; that every interrupt checks.
 stack_guard_low: ; CS:01BA
+    ; 'Te'
     db 054h,065h
 stack_guard_high: ; CS:01BC
+    ; 'st'
     db 073h,074h
 irq_private_stack: ; CS:01BE
-    ; zero-initialized CS state/stack
+    ; 256 words, the stack of the handler of IRQ 0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -146,13 +213,19 @@ irq_private_stack: ; CS:01BE
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 irq_saved_ss: ; CS:03BE
-    ; zero-initialized CS state/stack
+    ; stack of the program
     db 0,0
 irq_saved_sp: ; CS:03C0
-    ; zero-initialized CS state/stack
     db 0,0
+
+; ---------------------------------------------------------------------------
+; The built-in driver.
 builtin_driver_tag: ; CS:03C2
+    ; D3h, the newest driver version accepted
     db 0D3h,000h
+
+; [0E62:03C4] Its command table: pairs of a command number and the offset of
+; its routine, ended by -1.
 builtin_driver_table: ; CS:03C4
     db 064h,000h
 S03C6:
@@ -207,154 +280,168 @@ S03F6:
     dw offset L1857
 S03F8:
     db 0FFh,0FFh
+
+; [0E62:03FA] Its description, the answer to command 64h: version D2h and kind
+; 2 (samples; 3 is music, but nothing reads it), then the fields below.
 builtin_descriptor: ; CS:03FA
     db 0D2h,000h,002h,000h
 descriptor_voc_tag: ; CS:03FE
+    ; 'VOC',0: suffix of the data files
     db 056h,04Fh,043h,000h
 descriptor_name_offset: ; CS:0402
+    ; far pointer to the name
     dw offset descriptor_name
 descriptor_name_segment: ; CS:0404
-    ; zero-initialized CS state/stack
+    ; CS, set by setup_subsystem_143b
     db 0,0
 S0406:
+    ; port, IRQ, DMA, IRQ again
     db 0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0FFh
 S040E:
-    ; zero-initialized CS state/stack
+    ; service rate; the second word is not read
     db 0,0,0,0
 descriptor_name: ; CS:0412
-    ; zero-initialized CS state/stack
+    ; 80 bytes, the name taken from the player
     db 0
 descriptor_name_next: ; CS:0413
-    ; zero-initialized CS state/stack
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
     db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 loaded_driver_entry: ; CS:0462
-    ; zero-initialized CS state/stack
+    ; address for a far call to the player
     db 0,0
 loaded_driver_entry_segment: ; CS:0464
-    ; zero-initialized CS state/stack
+    ; and its segment
     db 0,0
 S0466:
-    ; zero-initialized CS state/stack
+    ; driver slot of the player; only ever -1
     db 0,0
 S0468:
-    ; zero-initialized CS state/stack
+    ; a player is registered
     db 0,0
 S046A:
-    ; zero-initialized CS state/stack
+    ; it has been started
     db 0,0
 loaded_driver_image: ; CS:046C
-    ; zero-initialized CS state/stack
+    ; the file of the player
     db 0,0
 S046E:
-    ; zero-initialized CS state/stack
+    ; and its segment
     db 0,0
 loaded_driver_flags: ; CS:0470
-    ; zero-initialized CS state/stack
+    ; capabilities of the player
     db 0,0
+
+; ---------------------------------------------------------------------------
+; What is being played. First the requests that are passed to the player, one
+; to play and one to convert.
 S0472:
-    ; zero-initialized CS state/stack
+    ; samples to play, offset
     db 0,0
 S0474:
-    ; zero-initialized CS state/stack
+    ; segment
     db 0,0
 S0476:
-    ; zero-initialized CS state/stack
+    ; size
     db 0,0
 S0478:
-    ; zero-initialized CS state/stack
+    ; far pointer to a busy word
     db 0,0
 S047A:
-    ; zero-initialized CS state/stack
+    ; segment
     db 0,0
 S047C:
-    ; zero-initialized CS state/stack
+    ; rate in hertz
     db 0,0
 S047E:
-    ; zero-initialized CS state/stack
+    ; samples to convert, offset
     db 0,0
 S0480:
-    ; zero-initialized CS state/stack
+    ; segment
     db 0,0
 S0482:
-    ; zero-initialized CS state/stack
+    ; size
     db 0,0
 S0484:
-    ; zero-initialized CS state/stack
+    ; far pointer to a busy word
     db 0,0
 S0486:
-    ; zero-initialized CS state/stack
+    ; segment
     db 0,0
 S0488:
-    ; zero-initialized CS state/stack
+    ; rate in hertz
     db 0,0
+
+; The two sound buffers, 0 and 1: pairs of words, indexed with number*2.
 S048A:
-    ; zero-initialized CS state/stack
+    ; offset of the samples
     db 0,0,0,0
 S048E:
-    ; zero-initialized CS state/stack
+    ; segment
     db 0,0,0,0
 S0492:
-    ; zero-initialized CS state/stack
+    ; size, low word
     db 0,0,0,0
 S0496:
-    ; zero-initialized CS state/stack
+    ; high word
     db 0,0,0,0
 S049A:
-    ; zero-initialized CS state/stack
+    ; VOC time constant
     db 0,0,0,0
 S049E:
-    ; zero-initialized CS state/stack
+    ; buffer state of buffer 0
     db 0,0
 S04A0:
-    ; zero-initialized CS state/stack
+    ; of buffer 1
     db 0,0
+
+; The sound as a whole.
 S04A2:
-    ; zero-initialized CS state/stack
+    ; source of the sound: 0 a VOC file, 1 the buffers
     db 0,0
 S04A4:
-    ; zero-initialized CS state/stack
+    ; play state
     db 0,0
 S04A6:
-    ; zero-initialized CS state/stack
+    ; number * 2 of the buffer that plays
     db 0,0
 voc_current_block: ; CS:04A8
-    ; zero-initialized CS state/stack
+    ; far pointer to the current block
     db 0,0
 voc_current_block_segment: ; CS:04AA
-    ; zero-initialized CS state/stack
+    ; and its segment
     db 0,0
 S04AC:
-    ; zero-initialized CS state/stack
+    ; first block to repeat
     db 0,0
 S04AE:
-    ; zero-initialized CS state/stack
+    ; and its segment
     db 0,0
 S04B0:
-    ; zero-initialized CS state/stack
+    ; repeats left
     db 0,0
 S04B2:
-    ; zero-initialized CS state/stack
+    ; transfer: next sample to play
     db 0,0
 S04B4:
-    ; zero-initialized CS state/stack
+    ; and its segment
     db 0,0
 S04B6:
-    ; zero-initialized CS state/stack
+    ; remaining: bytes from there on, low word
     db 0,0
 S04B8:
-    ; zero-initialized CS state/stack
+    ; high word; the last two bytes are not used
     db 0,0,0,0
 S04BC:
+    ; busy word for the player only
     db 0,0
 builtin_timer: ; CS:04BE
-    ; zero-initialized CS state/stack
+    ; timer of the built-in driver
     db 0,0
 builtin_timer_installed: ; CS:04C0
-    ; zero-initialized CS state/stack
+    ; 0 while the player may have IRQ 0
     db 0,0
 public _setup_subsystem_04c2
 public _setup_subsystem_04fe
@@ -454,8 +541,20 @@ public _setup_subsystem_176d
 public _setup_subsystem_1857
 public _setup_subsystem_1893
 public _setup_subsystem_18d8
-; Near lookup: AX command, BX unsigned driver index; DX:AX handler or zero.
-; Command equality is checked before the FFFF sentinel test.
+
+; ---------------------------------------------------------------------------
+; Drivers and their commands.
+
+; [0E62:04C2] Find the routine of a driver for a command. Near, called with
+; registers:
+;
+;   BX       driver slot
+;   AX       command number
+;   returns  DX:AX = far address of the routine, or 0 when the slot is out
+;            of range or empty or the driver has no such command
+;
+; BX and CX are changed. The table of a driver holds pairs of words, the
+; command and the offset of its routine in the segment of the table.
 L04C2:
 _setup_subsystem_04c2 label byte
     push es
@@ -468,6 +567,7 @@ L04C8:
 L04CA:
     shl bx,1
 L04CC:
+    ; ES:BX = command table of the driver.
     les bx,Dword ptr cs:[bx+driver_tables]
 L04D1:
     mov cx,es
@@ -476,6 +576,8 @@ L04D3:
 L04D5:
     je L04EE
 L04D7:
+    ; Compare each entry; the end of the table is an entry too, so a command
+    ; of -1 finds it.
     mov cx,word ptr es:[bx]
 L04DA:
     cmp cx,ax
@@ -511,7 +613,11 @@ L04FC:
     pop es
 L04FD:
     ret
-; Far tail dispatch: keeps the caller return frame and stack arguments intact.
+
+; [0E62:04FE] Jump to the routine of a driver for the command in AX. The
+; driver slot is the first argument on the stack. The routine finds the frame
+; as if the caller had called it, and returns to that caller. When there is no
+; such routine the call returns at once with DX:AX = 0.
 L04FE:
 _setup_subsystem_04fe label byte
     mov bx,sp
@@ -528,6 +634,7 @@ L050C:
 L050F:
     je L0514
 L0511:
+    ; Push the address of the routine and "return" to it.
     push dx
 L0512:
     push ax
@@ -536,8 +643,19 @@ L0513:
 L0514:
     retf
 public _setup_subsystem_0515
-; INT 8 handler: reentrancy guard, private stack, seventeen callback slots.
-; Each active counter subtracts its period at most once per interrupt.
+
+; ---------------------------------------------------------------------------
+; The timers.
+
+; [0E62:0515] The handler of IRQ 0. It adds the period of the interrupt to the
+; elapsed time of every running slot and calls the slots that are due, each
+; once, unless a callback changes the period of the interrupt: then the loop
+; starts over with slot 0. The callbacks run on a stack of this module, with
+; the direction flag clear and DS as it was when the slot was registered. An
+; interrupt that arrives while the handler is active is only acknowledged.
+;
+; ORIGINAL: when the guard below the stack has been overwritten the handler
+; never returns, but repeats INT 3 with interrupts enabled.
 L0515:
 _setup_subsystem_0515 label byte
     cmp word ptr cs:timer_irq_busy,00h
@@ -568,6 +686,7 @@ L052F:
 L0530:
     push ds
 L0531:
+    ; Change to the stack of this module.
     mov word ptr cs:irq_saved_ss,ss
 L0536:
     mov word ptr cs:irq_saved_sp,sp
@@ -578,6 +697,9 @@ L053D:
 L053F:
     mov sp,offset irq_saved_ss
 L0542:
+    ; For each slot: elapsed += timer_tick_period; when that reaches the
+    ; period, take the period off and call the callback. What is left over
+    ; stays, so no time is lost.
     mov word ptr cs:timer_current_slot,00h
 L0549:
     mov si,word ptr cs:timer_current_slot
@@ -616,6 +738,7 @@ L0588:
 L058D:
     jmp short L05A8
 L058F:
+    ; the period is over
     sub ax,word ptr cs:[si+timer_periods]
 L0594:
     sbb dx,word ptr cs:[si+timer_periods_high]
@@ -626,12 +749,15 @@ L059E:
 L05A3:
     call Dword ptr cs:[si+timer_callbacks]
 L05A8:
+    ; A callback that changes the period of the interrupt sets
+    ; timer_current_slot to -1; the loop then starts over with slot 0.
     inc word ptr cs:timer_current_slot
 L05AD:
     cmp word ptr cs:timer_current_slot,010h
 L05B3:
     jbe L0549
 L05B5:
+    ; Back to the stack of the program.
     mov ss,word ptr cs:irq_saved_ss
 L05BA:
     mov sp,word ptr cs:irq_saved_sp
@@ -664,6 +790,7 @@ L05D2:
 L05D4:
     pop ax
 L05D5:
+    ; Is the guard "Test" below the stack still there?
     cmp word ptr cs:stack_guard_low,06554h
 L05DC:
     jne L05E8
@@ -679,7 +806,9 @@ L05E9:
     int 3
 L05EA:
     jmp short L05E8
-; Initialize all seventeen timer states, periods, and accumulators.
+
+; [0E62:05EC] void near setup_subsystem_05ec(void)
+; Free all slots and forget their periods and elapsed times. ES is changed.
 L05EC:
 _setup_subsystem_05ec label byte
     push ds
@@ -694,6 +823,7 @@ L05F0:
 L05F1:
     cld
 L05F2:
+    ; A period that no slot has, so that setup_subsystem_074c sees a change.
     mov word ptr cs:timer_tick_period,0FFFFh
 L05F9:
     mov word ptr cs:timer_tick_period_high,0FFFFh
@@ -723,7 +853,7 @@ L061B:
     rep stosw
 L061D:
     or bh,00h
-L061E equ L061D+1 ; overlapping IRET encoding inside OR BH,0
+L061E equ L061D+1 ; the IRET inside OR BH,0
 L0620:
     push cs
 L0621:
@@ -737,6 +867,13 @@ L0626:
 L0627:
     ret
 public _setup_subsystem_0628
+
+; [0E62:0628] The callback of slot 16: call the old handler of IRQ 0 as an
+; interrupt would.
+;
+; ORIGINAL: it is called far but returns near, so the word with the segment
+; stays on the stack. That is harmless: slot 16 is the last one, and the
+; interrupt handler then takes back the stack it came with.
 L0628:
 _setup_subsystem_0628 label byte
     pushf
@@ -744,7 +881,10 @@ L0629:
     call Dword ptr cs:old_timer_offset
 L062E:
     ret
-; Save the previous INT 8 vector; register its chain callback; install our IRQ.
+
+; [0E62:062F] void near setup_subsystem_062f(void)
+; Save the vector of IRQ 0 as the callback behind slot 16 and put
+; setup_subsystem_0515 in its place.
 L062F:
 _setup_subsystem_062f label byte
     push ds
@@ -771,12 +911,14 @@ L0644:
 L0649:
     mov word ptr cs:old_timer_segment,es
 L064E:
+    ; setup_subsystem_0628 becomes the callback of slot 16.
     mov bx,offset L0628
 L0651:
     mov word ptr cs:timer_chain_callback,bx
 L0656:
     mov word ptr cs:timer_chain_callback_segment,cs
 L065B:
+    ; The new vector.
     mov ax,cs
 L065D:
     mov ds,ax
@@ -792,7 +934,7 @@ L066C:
     mov word ptr es:022h,ds
 L0671:
     or bh,00h
-L0672 equ L0671+1 ; overlapping IRET encoding inside OR BH,0
+L0672 equ L0671+1 ; the IRET inside OR BH,0
 L0674:
     push cs
 L0675:
@@ -807,7 +949,9 @@ L067B:
     pop ds
 L067C:
     ret
-; Restore the original INT 8 vector.
+
+; [0E62:067D] void near setup_subsystem_067d(void)
+; Put the saved vector of IRQ 0 back.
 L067D:
 _setup_subsystem_067d label byte
     push ds
@@ -822,6 +966,7 @@ L0681:
 L0682:
     cli
 L0683:
+    ; A handler that is active goes on with slot 0.
     mov word ptr cs:timer_current_slot,0FFFFh
 L068A:
     mov dx,word ptr cs:old_timer_offset
@@ -837,7 +982,7 @@ L069E:
     mov word ptr es:022h,ds
 L06A3:
     or bh,00h
-L06A4 equ L06A3+1 ; overlapping IRET encoding inside OR BH,0
+L06A4 equ L06A3+1 ; the IRET inside OR BH,0
 L06A6:
     push cs
 L06A7:
@@ -852,7 +997,10 @@ L06AD:
     pop ds
 L06AE:
     ret
-; Program PIT channel 0, retaining the unsigned divisor and caller flags.
+
+; [0E62:06AF] void near setup_subsystem_06af(unsigned divisor)
+; Set the rate of IRQ 0: channel 0 of the interval timer counts divisor
+; periods of its clock from one interrupt to the next; 0 stands for 65536.
 L06AF:
 _setup_subsystem_06af label byte
     push bp
@@ -877,18 +1025,18 @@ L06BB:
 L06BE:
     mov word ptr cs:pit_divisor,ax
 L06C2:
-    jmp short L06C4
+    jmp short L06C4                     ; a short delay
 L06C4:
     out 040h,al
 L06C6:
     mov al,ah
 L06C8:
-    jmp short L06CA
+    jmp short L06CA                     ; a short delay
 L06CA:
     out 040h,al
 L06CC:
     or bh,00h
-L06CD equ L06CC+1 ; overlapping IRET encoding inside OR BH,0
+L06CD equ L06CC+1 ; the IRET inside OR BH,0
 L06CF:
     push cs
 L06D0:
@@ -903,7 +1051,10 @@ L06D6:
     pop bp
 L06D7:
     ret
-; Convert an interval below D68Dh to a PIT divisor; otherwise program zero.
+
+; [0E62:06D8] void near setup_subsystem_06d8(unsigned microseconds)
+; Set the time between two interrupts. One count of the interval timer is
+; 0.8380 microseconds; from 54925 microseconds on the divisor is 65536.
 L06D8:
 _setup_subsystem_06d8 label byte
     push bp
@@ -922,6 +1073,7 @@ L06E1:
 L06E6:
     jae L06F5
 L06E8:
+    ; Divisor = microseconds * 10000 / 8380.
     mov ax,word ptr [bp+04h]
 L06EB:
     mov bx,020BCh
@@ -947,7 +1099,10 @@ L06FF:
     pop bp
 L0700:
     ret
-; Unsigned 32-bit quotient; use hardware DIV only for a short numerator.
+
+; [0E62:0701] unsigned long near setup_subsystem_0701(unsigned long dividend,
+;     unsigned long divisor)
+; The remainder is dropped. A divisor of 0 causes a divide error.
 L0701:
 _setup_subsystem_0701 label byte
     push bp
@@ -960,6 +1115,8 @@ L0705:
 L0706:
     push di
 L0707:
+    ; DX:AX = dividend, CX:BX = divisor. The short way needs both high words
+    ; to be 0.
     mov ax,word ptr [bp+04h]
 L070A:
     mov dx,word ptr [bp+06h]
@@ -978,8 +1135,11 @@ L0719:
 L071B:
     or bx,bx
 L071D:
-    je L0743
+    je L0743                            ; causes the divide error
 L071F:
+    ; Shift and subtract, 32 steps: DI:SI:DX:AX moves left one bit at a time,
+    ; BP:BX is taken from DI:SI where it fits, and the bits of the quotient
+    ; come in at the right.
     mov bp,cx
 L0721:
     mov cx,020h
@@ -1029,8 +1189,18 @@ L074A:
     pop bp
 L074B:
     ret
-; Find the minimum period over seventeen occupied slots; reset counters
-; when that minimum changes and reprogram the PIT using its low word.
+
+; [0E62:074C] void near setup_subsystem_074c(void)
+; Make the shortest period of all slots in use, running or stopped, the period
+; of the interrupt. Slot 16 is in use as long as any timer is, so the period
+; is never longer than 54925 microseconds and fits a word. ES is changed when
+; the period changes.
+;
+; DEFECT: when the period changes, the elapsed time of all slots starts from 0
+; again. A slot that was registered but not given a period
+; (setup_subsystem_14c5 leaves such a slot) counts too, with the period it
+; held before. After setup_subsystem_05ec that is 0: then nothing is added to
+; the elapsed times any more and no timer with a period is called.
 L074C:
 _setup_subsystem_074c label byte
     push ds
@@ -1045,6 +1215,7 @@ L0750:
 L0751:
     cld
 L0752:
+    ; Find the shortest period of the slots that are not free.
     mov word ptr cs:timer_minimum_period,0FFFFh
 L0759:
     mov word ptr cs:timer_minimum_period_high,0FFFFh
@@ -1085,6 +1256,7 @@ L0795:
 L0798:
     jbe L0763
 L079A:
+    ; Is it the period of the interrupt already?
     mov ax,word ptr cs:timer_minimum_period
 L079E:
     mov dx,word ptr cs:timer_minimum_period_high
@@ -1097,6 +1269,7 @@ L07AA:
 L07AF:
     je L07D5
 L07B1:
+    ; No: set the timer and clear the elapsed time of every slot.
     mov word ptr cs:timer_current_slot,0FFFFh
 L07B8:
     mov word ptr cs:timer_tick_period,ax
@@ -1122,7 +1295,7 @@ L07D3:
     rep stosw
 L07D5:
     or bh,00h
-L07D6 equ L07D5+1 ; overlapping IRET encoding inside OR BH,0
+L07D6 equ L07D5+1 ; the IRET inside OR BH,0
 L07D8:
     push cs
 L07D9:
@@ -1135,7 +1308,10 @@ L07DE:
     pop ds
 L07DF:
     ret
-; Clear sixteen driver slots and initialize their timer handles to -1.
+
+; [0E62:07E0] void far setup_subsystem_07e0(void)
+; Empty the driver slots and set the count of timers to 0. The timer slots
+; themselves are cleared when the first timer is registered.
 L07E0:
 _setup_subsystem_07e0 label byte
     push ds
@@ -1187,7 +1363,7 @@ L081F:
     rep stosw
 L0821:
     or bh,00h
-L0822 equ L0821+1 ; overlapping IRET encoding inside OR BH,0
+L0822 equ L0821+1 ; the IRET inside OR BH,0
 L0824:
     push cs
 L0825:
@@ -1202,7 +1378,13 @@ L082B:
     pop ds
 L082C:
     retf
-; Release one timer, except -1; uninstall the IRQ when the count reaches zero.
+
+; [0E62:082D] void far setup_subsystem_082d(int timer)
+; Free a timer slot; -1 and a free slot are ignored. With the last timer the
+; interval timer goes back to 65536 counts and IRQ 0 to its old handler.
+;
+; ORIGINAL: the period of the interrupt is not computed again when other
+; timers remain.
 L082D:
 _setup_subsystem_082d label byte
     push bp
@@ -1237,6 +1419,7 @@ L084E:
 L0853:
     jne L0868
 L0855:
+    ; That was the last timer.
     push ax
 L0856:
     push bp
@@ -1254,7 +1437,7 @@ L0865:
     call near ptr L067D
 L0868:
     or bh,00h
-L0869 equ L0868+1 ; overlapping IRET encoding inside OR BH,0
+L0869 equ L0868+1 ; the IRET inside OR BH,0
 L086B:
     push cs
 L086C:
@@ -1269,7 +1452,10 @@ L0872:
     pop bp
 L0873:
     retf
-; INT 66h command 068Eh, with callback in DX:BX and DS equal to CS.
+
+; [0E62:0874] void far setup_subsystem_0874(void far *routine)
+; Tell the player which routine to call when a request has ended; a null
+; pointer for none.
 L0874:
 _setup_subsystem_0874 label byte
     push bp
@@ -1303,7 +1489,9 @@ L088C:
     pop bp
 L088D:
     retf
-; Return the stored PIT divisor while preserving caller flags.
+
+; [0E62:088E] unsigned far setup_subsystem_088e(void)
+; The current divisor of the interval timer, 0 for 65536.
 L088E:
 _setup_subsystem_088e label byte
     push ds
@@ -1319,7 +1507,7 @@ L0893:
     mov ax,word ptr cs:pit_divisor
 L0897:
     or bh,00h
-L0898 equ L0897+1 ; overlapping IRET encoding inside OR BH,0
+L0898 equ L0897+1 ; the IRET inside OR BH,0
 L089A:
     push cs
 L089B:
@@ -1332,7 +1520,11 @@ L08A0:
     pop ds
 L08A1:
     retf
-; Reinstall our timer only when backend flags/count permit it.
+
+; [0E62:08A2] void far setup_subsystem_08a2(void)
+; Take IRQ 0 back from the player after a sound: set the rate and install the
+; handler again. Only for a player that takes IRQ 0 over and cannot share it,
+; while a timer is in use, and only when IRQ 0 was given away.
 L08A2:
 _setup_subsystem_08a2 label byte
     push ds
@@ -1378,7 +1570,11 @@ L08DE:
     pop ds
 L08DF:
     retf
-; Stop playback, clear backend callback, issue command 068Fh, reset statuses.
+
+; [0E62:08E0] void far setup_subsystem_08e0(int slot)
+; Command 7Eh of the built-in driver: remove the callback and stop the sound.
+; The play state becomes ready, both sound buffers done. The argument is not
+; read; setup_subsystem_0920 calls the routine without one.
 L08E0:
 _setup_subsystem_08e0 label byte
     push ds
@@ -1434,6 +1630,10 @@ L091E:
     pop ds
 L091F:
     retf
+
+; [0E62:0920] void far setup_subsystem_0920(int slot, ...)
+; Command 68h of the built-in driver: stop the sound, call the end routine of
+; the player and release the timer that setup_subsystem_14c5 took.
 L0920:
 _setup_subsystem_0920 label byte
     push bp
@@ -1481,6 +1681,11 @@ L0953:
     pop bp
 L0954:
     retf
+
+; [0E62:0955] void far setup_subsystem_0955(int handle, void *text)
+; Release the service timer of an initialized driver and send it command 68h.
+; The arguments stay on the stack for the driver, which is entered with a
+; jump. Nothing happens for a driver that is not initialized.
 L0955:
 _setup_subsystem_0955 label byte
     mov bx,sp
@@ -1493,6 +1698,7 @@ L095E:
 L0960:
     shl bx,1
 L0962:
+    ; Clear the mark "initialized" and look at what it was.
     mov dx,00h
 L0965:
     xchg word ptr cs:[bx+driver_loaded],dx
@@ -1520,6 +1726,9 @@ L0984:
     jmp near ptr L04FE
 L0987:
     retf
+
+; [0E62:0988] void far setup_subsystem_0988(void)
+; Release the timers 15 down to 0.
 L0988:
 _setup_subsystem_0988 label byte
     push ds
@@ -1547,7 +1756,7 @@ L0999:
     jge L0990
 L099B:
     or bh,00h
-L099C equ L099B+1 ; overlapping IRET encoding inside OR BH,0
+L099C equ L099B+1 ; the IRET inside OR BH,0
 L099E:
     push cs
 L099F:
@@ -1560,6 +1769,14 @@ L09A4:
     pop ds
 L09A5:
     retf
+
+; [0E62:09A6] void far L09A6(void far *text)
+; Release the service timer of every registered driver, send command 68h with
+; the given text to those that are initialized, and release all timers.
+; Nothing in the program calls it.
+;
+; ORIGINAL: the service timer of a driver is released here and then again by
+; setup_subsystem_0955, where the slot is already free.
 L09A6:
     push bp
 L09A7:
@@ -1577,6 +1794,7 @@ L09AD:
 L09AE:
     mov word ptr cs:S01B2,00h
 L09B5:
+    ; DX = service timer of the slot; an empty slot has no table.
     mov si,word ptr cs:S01B2
 L09BA:
     shl si,1
@@ -1626,7 +1844,7 @@ L09FC:
     call near ptr L0988
 L09FF:
     or bh,00h
-L0A00 equ L09FF+1 ; overlapping IRET encoding inside OR BH,0
+L0A00 equ L09FF+1 ; the IRET inside OR BH,0
 L0A02:
     push cs
 L0A03:
@@ -1641,7 +1859,11 @@ L0A09:
     pop bp
 L0A0A:
     retf
-; Replace one period while temporarily occupying its slot; restore old state.
+
+; [0E62:0A0B] void far setup_subsystem_0a0b(int timer,
+;     unsigned long microseconds)
+; Set the period of a timer. Its elapsed time starts from 0; the slot counts
+; as stopped while the period of the interrupt is computed again.
 L0A0B:
 _setup_subsystem_0a0b label byte
     push bp
@@ -1684,6 +1906,7 @@ L0A3E:
 L0A45:
     call near ptr L074C
 L0A48:
+    ; Back to the state it had.
     pop ax
 L0A49:
     mov bx,word ptr [bp+06h]
@@ -1693,7 +1916,7 @@ L0A4E:
     mov word ptr cs:[bx+timer_states],ax
 L0A53:
     or bh,00h
-L0A54 equ L0A53+1 ; overlapping IRET encoding inside OR BH,0
+L0A54 equ L0A53+1 ; the IRET inside OR BH,0
 L0A56:
     push cs
 L0A57:
@@ -1708,7 +1931,9 @@ L0A5D:
     pop bp
 L0A5E:
     retf
-; Start a timer only if its current state is 1.
+
+; [0E62:0A5F] void far setup_subsystem_0a5f(int timer)
+; Let a stopped timer run. A free slot stays free.
 L0A5F:
 _setup_subsystem_0a5f label byte
     push bp
@@ -1736,7 +1961,7 @@ L0A74:
     mov word ptr cs:[bx+timer_states],02h
 L0A7B:
     or bh,00h
-L0A7C equ L0A7B+1 ; overlapping IRET encoding inside OR BH,0
+L0A7C equ L0A7B+1 ; the IRET inside OR BH,0
 L0A7E:
     push cs
 L0A7F:
@@ -1751,8 +1976,15 @@ L0A85:
     pop bp
 L0A86:
     retf
-; Find the first free of sixteen application timer slots; capture caller DS
-; and far callback. On first registration initialize the chain slot too.
+
+; [0E62:0A87] int far setup_subsystem_0a87(void *callback)
+; Take a free timer slot, in the stopped state. The caller sets the period.
+;
+;   returns  the slot, 0 to 15, or -1 when none is free
+;
+; The callback is a far routine without arguments; it gets the DS of the
+; caller of this routine. The first timer also installs the interrupt handler
+; and starts slot 16, which keeps the old handler at its rate.
 L0A87:
 _setup_subsystem_0a87 label byte
     push bp
@@ -1787,6 +2019,7 @@ L0AA4:
 L0AA7:
     jmp short L0B25
 L0AA9:
+    ; AX = number of the slot; BX counts two for each.
     mov ax,bx
 L0AAB:
     shr ax,1
@@ -1809,6 +2042,9 @@ L0ACD:
 L0AD3:
     jne L0B25
 L0AD5:
+    ; The first timer: clear all slots, take IRQ 0 and start slot 16 with the
+    ; period of the BIOS clock. setup_subsystem_05ec has freed the new slot
+    ; too, so its state is set once more.
     push ax
 L0AD6:
     call near ptr L05EC
@@ -1878,7 +2114,7 @@ L0B1E:
     mov word ptr cs:[bx+timer_states],01h
 L0B25:
     or bh,00h
-L0B26 equ L0B25+1 ; overlapping IRET encoding inside OR BH,0
+L0B26 equ L0B25+1 ; the IRET inside OR BH,0
 L0B28:
     push cs
 L0B29:
@@ -1894,7 +2130,10 @@ L0B2F:
 L0B30:
     retf
 public _setup_subsystem_0b31
-; Start all sixteen application slots, in descending index order.
+
+; [0E62:0B31] void far setup_subsystem_0b31(void)
+; Start the timers 15 down to 0 that are stopped. Nothing in the program calls
+; it.
 L0B31:
 _setup_subsystem_0b31 label byte
     push ds
@@ -1922,7 +2161,7 @@ L0B42:
     jge L0B39
 L0B44:
     or bh,00h
-L0B45 equ L0B44+1 ; overlapping IRET encoding inside OR BH,0
+L0B45 equ L0B44+1 ; the IRET inside OR BH,0
 L0B47:
     push cs
 L0B48:
@@ -1935,7 +2174,9 @@ L0B4D:
     pop ds
 L0B4E:
     retf
-; Stop a timer only if its current state is 2.
+
+; [0E62:0B4F] void far setup_subsystem_0b4f(int timer)
+; Stop a running timer. Its elapsed time is kept.
 L0B4F:
 _setup_subsystem_0b4f label byte
     push bp
@@ -1963,7 +2204,7 @@ L0B64:
     mov word ptr cs:[bx+timer_states],01h
 L0B6B:
     or bh,00h
-L0B6C equ L0B6B+1 ; overlapping IRET encoding inside OR BH,0
+L0B6C equ L0B6B+1 ; the IRET inside OR BH,0
 L0B6E:
     push cs
 L0B6F:
@@ -1979,7 +2220,10 @@ L0B75:
 L0B76:
     retf
 public _setup_subsystem_0b77
-; Stop all sixteen application slots, in descending index order.
+
+; [0E62:0B77] void far setup_subsystem_0b77(void)
+; Stop the timers 15 down to 0 that are running. Nothing in the program calls
+; it.
 L0B77:
 _setup_subsystem_0b77 label byte
     push ds
@@ -2007,7 +2251,7 @@ L0B88:
     jge L0B7F
 L0B8A:
     or bh,00h
-L0B8B equ L0B8A+1 ; overlapping IRET encoding inside OR BH,0
+L0B8B equ L0B8A+1 ; the IRET inside OR BH,0
 L0B8D:
     push cs
 L0B8E:
@@ -2020,7 +2264,9 @@ L0B93:
     pop ds
 L0B94:
     retf
-; Set period to unsigned quotient 1000000/frequency.
+
+; [0E62:0B95] void far setup_subsystem_0b95(int timer, long rate)
+; Set the period of a timer from a rate in hertz.
 L0B95:
 _setup_subsystem_0b95 label byte
     push bp
@@ -2078,7 +2324,7 @@ L0BC6:
     add sp,06h
 L0BC9:
     or bh,00h
-L0BCA equ L0BC9+1 ; overlapping IRET encoding inside OR BH,0
+L0BCA equ L0BC9+1 ; the IRET inside OR BH,0
 L0BCC:
     push cs
 L0BCD:
@@ -2094,7 +2340,10 @@ L0BD3:
 L0BD4:
     retf
 public _setup_subsystem_0bd5
-; Convert unsigned interval using 10000/11932; zero uses D68Dh.
+
+; [0E62:0BD5] void far setup_subsystem_0bd5(int timer, unsigned pit_count)
+; Set the period of a timer from a divisor of the interval timer, whose clock
+; runs at 1.1932 MHz; 0 stands for 65536. Nothing in the program calls it.
 L0BD5:
 _setup_subsystem_0bd5 label byte
     push bp
@@ -2121,6 +2370,7 @@ L0BE6:
 L0BE9:
     jmp short L0BF9
 L0BEB:
+    ; Microseconds = count * 10000 / 11932.
     mov ax,02710h
 L0BEE:
     mov bx,02E9Ch
@@ -2144,7 +2394,7 @@ L0C02:
     add sp,06h
 L0C05:
     or bh,00h
-L0C06 equ L0C05+1 ; overlapping IRET encoding inside OR BH,0
+L0C06 equ L0C05+1 ; the IRET inside OR BH,0
 L0C08:
     push cs
 L0C09:
@@ -2159,7 +2409,10 @@ L0C0F:
     pop bp
 L0C10:
     retf
-; Query driver command 64h, passing a far pointer to our divisor accessor.
+
+; [0E62:0C11] void far *setup_subsystem_0c11(int handle)
+; Command 64h: ask a driver for its description (see builtin_descriptor). The
+; driver also receives the far address of setup_subsystem_088e.
 L0C11:
 _setup_subsystem_0c11 label byte
     push bp
@@ -2199,6 +2452,19 @@ L0C35:
     pop bp
 L0C36:
     retf
+
+; [0E62:0C37] int far setup_subsystem_0c37(void *image)
+; Take a driver slot for a driver file in memory.
+;
+;   returns  the slot, or -1 when none is free or the image is refused
+;
+; Two kinds of image are accepted. A loadable driver has "Copy" at offset 2,
+; and its first word is the distance to its command table. A player has
+; "DIGPAK" at offset 3; the built-in driver is entered in the slot, and drives
+; it through INT 66h. Only one player is accepted.
+;
+; DEFECT: a loadable driver that is refused, because it is newer than
+; builtin_driver_tag or gives no description, stays in its slot.
 L0C37:
 _setup_subsystem_0c37 label byte
     push bp
@@ -2241,6 +2507,7 @@ L0C69:
 L0C6C:
     jmp short L0CCE
 L0C6E:
+    ; "DIGPAK" at offset 3?
     les di,Dword ptr [bp+06h]
 L0C71:
     cmp word ptr es:[di+03h],04944h
@@ -2255,6 +2522,8 @@ L0C81:
 L0C87:
     je L0CDB
 L0C89:
+    ; "Copy" at offset 2? Then enter its command table and ask for its
+    ; description, which starts with the version.
     mov ax,0FFFFh
 L0C8C:
     cmp word ptr es:[di+02h],06F43h
@@ -2298,7 +2567,7 @@ L0CCA:
     mov ax,word ptr cs:S01B2
 L0CCE:
     or bh,00h
-L0CCF equ L0CCE+1 ; overlapping IRET encoding inside OR BH,0
+L0CCF equ L0CCE+1 ; the IRET inside OR BH,0
 L0CD1:
     push cs
 L0CD2:
@@ -2316,6 +2585,7 @@ L0CD9:
 L0CDA:
     retf
 L0CDB:
+    ; A player. Only one, and S0466 gets -1 instead of the slot.
     mov ax,0FFFFh
 L0CDE:
     cmp word ptr cs:S0468,00h
@@ -2326,6 +2596,7 @@ L0CE6:
 L0CED:
     mov word ptr cs:S0466,ax
 L0CF1:
+    ; Name the same bytes with an offset 100h higher, as in a COM program.
     mov ax,es
 L0CF3:
     sub ax,010h
@@ -2343,6 +2614,13 @@ L0D0F:
     mov word ptr cs:S046A,00h
 L0D16:
     jmp short L0CCA
+
+; [0E62:0D18] void far setup_subsystem_0d18(int handle)
+; Empty a driver slot.
+;
+; DEFECT: S0466 is always -1 (see setup_subsystem_0c37), so the comparison
+; with it fails and S0468 stays set: a second player is refused even after the
+; first one is gone, until setup_subsystem_07e0.
 L0D18:
 _setup_subsystem_0d18 label byte
     push bp
@@ -2377,6 +2655,7 @@ L0D3A:
 L0D40:
     je L0D53
 L0D42:
+    ; Never equal.
     mov ax,word ptr [bp+06h]
 L0D45:
     cmp ax,word ptr cs:S0466
@@ -2386,7 +2665,7 @@ L0D4C:
     mov word ptr cs:S0468,00h
 L0D53:
     or bh,00h
-L0D54 equ L0D53+1 ; overlapping IRET encoding inside OR BH,0
+L0D54 equ L0D53+1 ; the IRET inside OR BH,0
 L0D56:
     push cs
 L0D57:
@@ -2401,11 +2680,25 @@ L0D5D:
     pop bp
 L0D5E:
     retf
+
+; [0E62:0D5F] int far setup_subsystem_0d5f(int handle, int port, int irq,
+;     int dma, int irq_copy)
+; Command 65h: ask a driver if its device is present. The driver gets the
+; arguments of the caller.
 L0D5F:
 _setup_subsystem_0d5f label byte
     mov ax,065h
 L0D62:
     jmp near ptr L04FE
+
+; [0E62:0D65] void far setup_subsystem_0d65(int handle, int port, int irq,
+;     int dma, int irq_copy)
+; Send command 66h with the same arguments to a driver. When the description
+; gives a service rate and the driver has command 67h, that routine is first
+; registered as a timer callback; the timer starts after command 66h.
+;
+; DEFECT: neither a null description nor a full timer table (-1 from
+; setup_subsystem_0a87) is checked for.
 L0D65:
 _setup_subsystem_0d65 label byte
     push bp
@@ -2430,6 +2723,7 @@ L0D72:
 L0D74:
     jmp near ptr L0E0B
 L0D77:
+    ; Does the driver ask for a periodic service, and has it one?
     mov word ptr cs:S01B8,0FFFFh
 L0D7E:
     push word ptr [bp+06h]
@@ -2462,6 +2756,7 @@ L0DA0:
 L0DA2:
     je L0DD2
 L0DA4:
+    ; Yes: make it the callback of a timer with that rate.
     mov es,dx
 L0DA6:
     mov bx,ax
@@ -2504,6 +2799,7 @@ L0DCC:
 L0DCF:
     add sp,06h
 L0DD2:
+    ; Initialize the device, then start the service.
     push word ptr [bp+0Eh]
 L0DD5:
     push word ptr [bp+0Ch]
@@ -2541,7 +2837,7 @@ L0E08:
     add sp,02h
 L0E0B:
     or bh,00h
-L0E0C equ L0E0B+1 ; overlapping IRET encoding inside OR BH,0
+L0E0C equ L0E0B+1 ; the IRET inside OR BH,0
 L0E0E:
     push cs
 L0E0F:
@@ -2558,247 +2854,262 @@ L0E16:
     pop bp
 L0E17:
     retf
-; Six-byte command wrappers: AX command ID, then common far tail dispatch.
-L0E18:
+
+; ---------------------------------------------------------------------------
+; [0E62:0E18] The entries for the other commands, 48 of six bytes each, with
+; the names of src/dune2 on the right. The driver gets the arguments of the
+; caller. Those that the program uses are declared in include/driver.h;
+; nothing calls the others. The built-in driver has the commands up to 7Eh and
+; 85h and 86h; those from 96h on are for music.
+L0E18: ; audio_voc_find
 _setup_subsystem_0e18 label byte
     mov ax,078h
 L0E1B:
     jmp near ptr L04FE
-L0E1E:
+L0E1E: ; audio_buffer_register
 _setup_subsystem_0e1e label byte
     mov ax,079h
 L0E21:
     jmp near ptr L04FE
-L0E24:
+L0E24: ; audio_buffer_convert
 _setup_subsystem_0e24 label byte
     mov ax,086h
 L0E27:
     jmp near ptr L04FE
-L0E2A:
+L0E2A: ; audio_buffer_get_state
 _setup_subsystem_0e2a label byte
     mov ax,07Ah
 L0E2D:
     jmp near ptr L04FE
-L0E30:
+L0E30: ; audio_voc_select
 _setup_subsystem_0e30 label byte
     mov ax,07Bh
 L0E33:
     jmp near ptr L04FE
-L0E36:
+L0E36: ; audio_voc_convert
 _setup_subsystem_0e36 label byte
     mov ax,085h
 L0E39:
     jmp near ptr L04FE
-L0E3C:
+L0E3C: ; audio_play_get_state
 _setup_subsystem_0e3c label byte
     mov ax,07Ch
 L0E3F:
     jmp near ptr L04FE
-L0E42:
+L0E42: ; audio_play_start
 _setup_subsystem_0e42 label byte
     mov ax,07Dh
 L0E45:
     jmp near ptr L04FE
-L0E48:
+L0E48: ; audio_play_stop
 _setup_subsystem_0e48 label byte
     mov ax,07Eh
 L0E4B:
     jmp near ptr L04FE
-L0E4E:
+L0E4E: ; audio_play_pause
 _setup_subsystem_0e4e label byte
     mov ax,07Fh
 L0E51:
     jmp near ptr L04FE
-L0E54:
+L0E54: ; audio_play_resume
 _setup_subsystem_0e54 label byte
     mov ax,080h
 L0E57:
     jmp near ptr L04FE
-L0E5A:
+L0E5A: ; audio_play_set_volume
 _setup_subsystem_0e5a label byte
     mov ax,081h
 L0E5D:
     jmp near ptr L04FE
-L0E60:
+L0E60: ; audio_play_get_volume
 _setup_subsystem_0e60 label byte
     mov ax,082h
 L0E63:
     jmp near ptr L04FE
-L0E66:
+L0E66: ; audio_play_set_pan
 _setup_subsystem_0e66 label byte
     mov ax,083h
 L0E69:
     jmp near ptr L04FE
-L0E6C:
+L0E6C: ; audio_play_get_pan
 _setup_subsystem_0e6c label byte
     mov ax,084h
 L0E6F:
     jmp near ptr L04FE
-L0E72:
+L0E72: ; audio_sequence_state_size
 _setup_subsystem_0e72 label byte
     mov ax,096h
 L0E75:
     jmp near ptr L04FE
-L0E78:
+L0E78: ; audio_sequence_register
 _setup_subsystem_0e78 label byte
     mov ax,097h
 L0E7B:
     jmp near ptr L04FE
-L0E7E:
+L0E7E: ; audio_sequence_release
 _setup_subsystem_0e7e label byte
     mov ax,098h
 L0E81:
     jmp near ptr L04FE
-L0E84:
+L0E84: ; audio_auxiliary_size
 _setup_subsystem_0e84 label byte
     mov ax,099h
 L0E87:
     jmp near ptr L04FE
-L0E8A:
+L0E8A: ; audio_auxiliary_set
 _setup_subsystem_0e8a label byte
     mov ax,09Ah
 L0E8D:
     jmp near ptr L04FE
-L0E90:
+L0E90: ; audio_timbre_request
 _setup_subsystem_0e90 label byte
     mov ax,09Bh
 L0E93:
     jmp near ptr L04FE
-L0E96:
+L0E96: ; audio_timbre_install
 _setup_subsystem_0e96 label byte
     mov ax,09Ch
 L0E99:
     jmp near ptr L04FE
-L0E9C:
+L0E9C: ; audio_timbre_protect
 _setup_subsystem_0e9c label byte
     mov ax,09Dh
 L0E9F:
     jmp near ptr L04FE
-L0EA2:
+L0EA2: ; audio_timbre_unprotect
 _setup_subsystem_0ea2 label byte
     mov ax,09Eh
 L0EA5:
     jmp near ptr L04FE
-L0EA8:
+L0EA8: ; audio_timbre_status
 _setup_subsystem_0ea8 label byte
     mov ax,09Fh
 L0EAB:
     jmp near ptr L04FE
-L0EAE:
+L0EAE: ; audio_sequence_start
 _setup_subsystem_0eae label byte
     mov ax,0AAh
 L0EB1:
     jmp near ptr L04FE
-L0EB4:
+L0EB4: ; audio_sequence_stop
 _setup_subsystem_0eb4 label byte
     mov ax,0ABh
 L0EB7:
     jmp near ptr L04FE
-L0EBA:
+L0EBA: ; audio_sequence_resume
 _setup_subsystem_0eba label byte
     mov ax,0ADh
 L0EBD:
     jmp near ptr L04FE
-L0EC0:
+L0EC0: ; audio_sequence_get_state
 _setup_subsystem_0ec0 label byte
     mov ax,0AEh
 L0EC3:
     jmp near ptr L04FE
-L0EC6:
+L0EC6: ; audio_sequence_get_volume
 _setup_subsystem_0ec6 label byte
     mov ax,0AFh
 L0EC9:
     jmp near ptr L04FE
-L0ECC:
+L0ECC: ; audio_sequence_get_tempo
 _setup_subsystem_0ecc label byte
     mov ax,0B0h
 L0ECF:
     jmp near ptr L04FE
-L0ED2:
+L0ED2: ; audio_sequence_set_volume
 _setup_subsystem_0ed2 label byte
     mov ax,0B1h
 L0ED5:
     jmp near ptr L04FE
-L0ED8:
+L0ED8: ; audio_sequence_set_tempo
 _setup_subsystem_0ed8 label byte
     mov ax,0B2h
 L0EDB:
     jmp near ptr L04FE
-L0EDE:
+L0EDE: ; audio_sequence_beat
 _setup_subsystem_0ede label byte
     mov ax,0B3h
 L0EE1:
     jmp near ptr L04FE
-L0EE4:
+L0EE4: ; audio_sequence_measure
 _setup_subsystem_0ee4 label byte
     mov ax,0B4h
 L0EE7:
     jmp near ptr L04FE
-L0EEA:
+L0EEA: ; audio_sequence_branch
 _setup_subsystem_0eea label byte
     mov ax,0B5h
 L0EED:
     jmp near ptr L04FE
-L0EF0:
+L0EF0: ; audio_controller_get
 _setup_subsystem_0ef0 label byte
     mov ax,0B6h
 L0EF3:
     jmp near ptr L04FE
-L0EF6:
+L0EF6: ; audio_controller_set
 _setup_subsystem_0ef6 label byte
     mov ax,0B7h
 L0EF9:
     jmp near ptr L04FE
-L0EFC:
+L0EFC: ; audio_channel_note_count
 _setup_subsystem_0efc label byte
     mov ax,0B9h
 L0EFF:
     jmp near ptr L04FE
-L0F02:
+L0F02: ; audio_midi_send
 _setup_subsystem_0f02 label byte
     mov ax,0BAh
 L0F05:
     jmp near ptr L04FE
-L0F08:
+L0F08: ; audio_sysex_send
 _setup_subsystem_0f08 label byte
     mov ax,0BBh
 L0F0B:
     jmp near ptr L04FE
-L0F0E:
+L0F0E: ; audio_display_write
 _setup_subsystem_0f0e label byte
     mov ax,0BCh
 L0F11:
     jmp near ptr L04FE
-L0F14:
+L0F14: ; audio_callback_set
 _setup_subsystem_0f14 label byte
     mov ax,0BDh
 L0F17:
     jmp near ptr L04FE
-L0F1A:
+L0F1A: ; audio_callback_clear
 _setup_subsystem_0f1a label byte
     mov ax,0BEh
 L0F1D:
     jmp near ptr L04FE
-L0F20:
+L0F20: ; audio_channel_lock
 _setup_subsystem_0f20 label byte
     mov ax,0BFh
 L0F23:
     jmp near ptr L04FE
-L0F26:
+L0F26: ; audio_channel_map_set
 _setup_subsystem_0f26 label byte
     mov ax,0C0h
 L0F29:
     jmp near ptr L04FE
-L0F2C:
+L0F2C: ; audio_channel_unlock
 _setup_subsystem_0f2c label byte
     mov ax,0C1h
 L0F2F:
     jmp near ptr L04FE
-L0F32:
+L0F32: ; audio_channel_map_get
 _setup_subsystem_0f32 label byte
     mov ax,0C2h
 L0F35:
     jmp near ptr L04FE
+
+; ---------------------------------------------------------------------------
+; The built-in driver: playing.
+
+; [0E62:0F38] void far setup_subsystem_0f38(void)
+; Before a sound, for a player that uses the timer: give IRQ 0 back to its old
+; handler, or, when the player can share the timer, only tell the player the
+; divisor. Nothing is done when no timer is in use or IRQ 0 is already given
+; away.
 L0F38:
 _setup_subsystem_0f38 label byte
     push ds
@@ -2842,6 +3153,10 @@ L0F75:
     pop ds
 L0F76:
     retf
+
+; [0E62:0F77] long near L0F77(void far *from, void far *to)
+; The distance in bytes between two far pointers, to minus from. Nothing in
+; the program calls it.
 L0F77:
     push bp
 L0F78:
@@ -2853,6 +3168,7 @@ L0F7B:
 L0F7C:
     push di
 L0F7D:
+    ; DX:AX = linear address of to.
     mov ax,word ptr [bp+0Ah]
 L0F80:
     mov dx,00h
@@ -2877,6 +3193,7 @@ L0F93:
 L0F96:
     adc dx,00h
 L0F99:
+    ; CX:BX = linear address of from.
     mov bx,word ptr [bp+06h]
 L0F9C:
     mov cx,00h
@@ -2914,7 +3231,9 @@ L0FBC:
     pop bp
 L0FBD:
     ret
-; Near VOC current-block type accessor.
+
+; [0E62:0FBE] int near setup_subsystem_0fbe(void)
+; The type of the current block of the VOC file; see the VOC block types.
 L0FBE:
 _setup_subsystem_0fbe label byte
     push ds
@@ -2936,7 +3255,9 @@ L0FCB:
     pop ds
 L0FCC:
     ret
-; Near VOC marker accessor: block type 4 yields word at +4, else FFFFh.
+
+; [0E62:0FCD] int near setup_subsystem_0fcd(void)
+; The number of the current block when it is a marker, else -1.
 L0FCD:
 _setup_subsystem_0fcd label byte
     push ds
@@ -2962,7 +3283,11 @@ L0FE2:
     pop ds
 L0FE3:
     ret
-; Convert low-byte VOC time constant to unsigned 1000000/(256-value).
+
+; [0E62:0FE4] unsigned near setup_subsystem_0fe4(int time_constant)
+; The rate in hertz for the time constant of a VOC block, 1000000 / (256 -
+; time constant). Only the low byte of the argument is used; some callers pass
+; the pack code in the high byte.
 L0FE4:
 _setup_subsystem_0fe4 label byte
     push bp
@@ -3028,7 +3353,11 @@ L101C:
     pop bp
 L101D:
     ret
-; Pass sample data to INT 66h backend; split transfers at 8000h bytes.
+
+; [0E62:101E] void far setup_subsystem_101e(unsigned rate, void far *samples,
+;     unsigned long bytes)
+; Let the player convert samples in place to its own form, in pieces of 32768
+; bytes. Nothing is done when the player does not ask for it.
 L101E:
 _setup_subsystem_101e label byte
     push bp
@@ -3057,6 +3386,7 @@ L103F:
 L1043:
     lds si,Dword ptr [bp+08h]
 L1046:
+    ; DS:SI = samples not converted yet, bytes = how many.
     mov word ptr cs:S047E,si
 L104B:
     mov word ptr cs:S0480,ds
@@ -3153,6 +3483,7 @@ L10B2:
 L10B6:
     jmp short L1046
 L10B8:
+    ; The last piece, if anything is left.
     mov cx,word ptr [bp+0Ch]
 L10BB:
     jcxz L10CC
@@ -3178,6 +3509,10 @@ L10CF:
     pop bp
 L10D0:
     retf
+
+; [0E62:10D1] void near setup_subsystem_10d1(void)
+; Start the next piece of the current sound, at most 32768 bytes, and move
+; transfer and remaining past it. The rate is already in the request.
 L10D1:
 _setup_subsystem_10d1 label byte
     push bp
@@ -3192,6 +3527,7 @@ L10D8:
 L10D9:
     push di
 L10DA:
+    ; The size of this piece: what remains, but at most 8000h.
     mov ax,08000h
 L10DD:
     cmp word ptr cs:S04B8,00h
@@ -3214,6 +3550,7 @@ L10FE:
 L1103:
     lds si,Dword ptr cs:S04B2
 L1108:
+    ; Normalize the data pointer.
     push ax
 L1109:
     push bx
@@ -3242,6 +3579,7 @@ L111C:
 L111D:
     mov word ptr cs:S0472,si
 L1122:
+    ; Behind this piece the next one starts.
     mov word ptr cs:S0474,ds
 L1127:
     push bx
@@ -3320,6 +3658,7 @@ L117F:
 L1183:
     push cs
 L1184:
+    ; A player that converts gets samples that were converted before.
     call near ptr L0F38
 L1187:
     mov ax,cs
@@ -3349,7 +3688,10 @@ L11A4:
     pop bp
 L11A5:
     ret
-; Advance the VOC block pointer using its three-byte payload length.
+
+; [0E62:11A6] void near setup_subsystem_11a6(void)
+; Move voc_current_block to the next block: past the type byte, the length of
+; three bytes and the data.
 L11A6:
 _setup_subsystem_11a6 label byte
     push ds
@@ -3360,6 +3702,7 @@ L11A8:
 L11A9:
     lds si,Dword ptr cs:voc_current_block
 L11AE:
+    ; DL:AX = length of the data, DS:SI = the data.
     inc si
 L11AF:
     lodsw
@@ -3439,6 +3782,11 @@ L11F9:
     pop ds
 L11FA:
     ret
+
+; [0E62:11FB] void near setup_subsystem_11fb(void far *samples,
+;     unsigned long bytes)
+; Start a sound of any length. Only the first piece is started here; the
+; callback that the caller has set starts the others.
 L11FB:
 _setup_subsystem_11fb label byte
     push bp
@@ -3476,7 +3824,11 @@ L1223:
     pop bp
 L1224:
     ret
-; VOC block parser and playback state transitions.
+
+; [0E62:1225] void near setup_subsystem_1225(void)
+; Go on from the current block of the VOC file to the next one with samples
+; and start it. Repeat blocks are carried out, blocks of a kind not known here
+; are passed over. The end of the file and any marker end the sound.
 L1225:
 _setup_subsystem_1225 label byte
     push ds
@@ -3523,6 +3875,7 @@ L1258:
 L125B:
     jmp short L1228
 L125D:
+    ; Repeat: note the count and the block behind this one.
     lds si,Dword ptr cs:voc_current_block
 L1262:
     mov ax,word ptr [si+04h]
@@ -3539,6 +3892,7 @@ L1276:
 L127B:
     jmp short L1228
 L127D:
+    ; End of the repeat: back to the noted block while repeats are left.
     cmp word ptr cs:S04B0,00h
 L1283:
     je L1258
@@ -3557,6 +3911,7 @@ L129C:
 L12A1:
     jmp short L1228
 L12A3:
+    ; Continued: the block has only samples, the rate stays.
     lds si,Dword ptr cs:voc_current_block
 L12A8:
     mov ax,offset L1376
@@ -3649,6 +4004,8 @@ L12FD:
 L1300:
     jmp short L1372
 L1302:
+    ; Sound: time constant and pack code stand in front of the samples and
+    ; count in the length.
     lds si,Dword ptr cs:voc_current_block
 L1307:
     push word ptr [si+04h]
@@ -3759,7 +4116,9 @@ L1374:
 L1375:
     ret
 public _setup_subsystem_1376
-; Playback completion callback with far return convention (RETF).
+
+; [0E62:1376] The callback for a VOC file, called far by the player when a
+; piece has ended: start the next piece, or go on with the next block.
 L1376:
 _setup_subsystem_1376 label byte
     cld
@@ -3783,6 +4142,10 @@ L138E:
     call near ptr L1225
 L1391:
     retf
+
+; [0E62:1392] int near setup_subsystem_1392(void)
+; The number of a sound buffer that waits to be played, 0 before 1. When none
+; waits the result is -1 and the play state becomes STATE_DONE.
 L1392:
 _setup_subsystem_1392 label byte
     push ds
@@ -3814,6 +4177,9 @@ L13B7:
     pop ds
 L13B8:
     ret
+
+; [0E62:13B9] void near setup_subsystem_13b9(int number)
+; Start the sound in a buffer.
 L13B9:
 _setup_subsystem_13b9 label byte
     push bp
@@ -3876,7 +4242,10 @@ L1408:
 L1409:
     ret
 public _setup_subsystem_140a
-; Second backend completion callback, also returning with RETF.
+
+; [0E62:140A] The callback for a sound buffer, called far by the player when a
+; piece has ended: start the next piece, or, at the end of the buffer, the
+; other buffer when that one waits.
 L140A:
 _setup_subsystem_140a label byte
     cld
@@ -3912,7 +4281,16 @@ L1437:
     add sp,02h
 L143A:
     retf
-; Built-in driver descriptor query, including name copied from loaded image.
+
+; ---------------------------------------------------------------------------
+; The built-in driver: its commands. The first argument is always the slot of
+; the driver; none of these routines reads it.
+
+; [0E62:143B] void far *far setup_subsystem_143b(int slot,
+;     void far *divisor_routine)
+; Command 64h of the built-in driver: return its description. The first call
+; for a player starts the player and asks for its capabilities; every call
+; copies the name of the player into the description. No argument is read.
 L143B:
 _setup_subsystem_143b label byte
     push bp
@@ -3931,6 +4309,9 @@ L1442:
 L1448:
     jne L1485
 L144A:
+    ; Start the player and ask what it can do. A player that uses the timer
+    ; itself gets the service rate 0, any other none; as the built-in driver
+    ; has no command 67h, neither leads to a service.
     les di,Dword ptr cs:loaded_driver_image
 L144F:
     mov word ptr cs:loaded_driver_entry_segment,es
@@ -3959,6 +4340,7 @@ L147A:
 L147E:
     mov word ptr cs:S046A,01h
 L1485:
+    ; Copy the name up to the first byte below a blank.
     les di,Dword ptr cs:loaded_driver_image
 L148A:
     mov si,00h
@@ -4000,7 +4382,9 @@ L14BB:
     pop bp
 L14BC:
     retf
-; Built-in command 65h returns 1.
+
+; [0E62:14BD] int far setup_subsystem_14bd(int slot, ...)
+; Command 65h of the built-in driver: always 1, the device is present.
 L14BD:
 _setup_subsystem_14bd label byte
     push bp
@@ -4012,7 +4396,11 @@ L14C3:
     pop bp
 L14C4:
     retf
-; Initialize the built-in playback driver and register its timer.
+
+; [0E62:14C5] void far setup_subsystem_14c5(int slot, ...)
+; Command 66h of the built-in driver: prepare for playing. The timer it takes
+; has no callback and is never started here; it keeps the count of timers
+; above 0, and with it the interrupt handler, until setup_subsystem_0920.
 L14C5:
 _setup_subsystem_14c5 label byte
     push bp
@@ -4090,7 +4478,13 @@ L1528:
     pop bp
 L1529:
     retf
-; Built-in playback command 78h.
+
+; [0E62:152A] int far setup_subsystem_152a(int slot, void far *voc,
+;     int marker, sound_buffer far *result)
+; Command 78h of the built-in driver: describe the first block with samples
+; behind the given marker, or the first one of the file when marker is -1.
+;
+;   returns  1, or 0 when the end of the file was reached
 L152A:
 _setup_subsystem_152a label byte
     push bp
@@ -4169,6 +4563,7 @@ L156F:
 L1570:
     mov bx,word ptr [bp+0Ch]
 L1573:
+    ; BX = marker still to be found, -1 behind it.
     mov al,byte ptr [si]
 L1575:
     mov ah,00h
@@ -4199,6 +4594,7 @@ L1593:
 L1595:
     mov bx,0FFFFh
 L1598:
+    ; To the next block.
     inc si
 L1599:
     lodsw
@@ -4269,6 +4665,7 @@ L15D6:
 L15D7:
     jmp short L1573
 L15D9:
+    ; Fill the record: time constant, pack code, size, address of the samples.
     les di,Dword ptr [bp+0Eh]
 L15DC:
     mov al,byte ptr [si+04h]
@@ -4376,7 +4773,12 @@ L1650:
     pop bp
 L1651:
     retf
-; Built-in command 79h.
+
+; [0E62:1652] void far setup_subsystem_1652(int slot, int number,
+;     sound_buffer far *buffer)
+; Command 79h of the built-in driver: enter a sound in buffer 0 or 1, to be
+; played later. A VOC file that was selected is stopped first. The number is
+; not checked.
 L1652:
 _setup_subsystem_1652 label byte
     push bp
@@ -4450,7 +4852,9 @@ L16B1:
     pop bp
 L16B2:
     retf
-; Built-in command 7Ah.
+
+; [0E62:16B3] int far setup_subsystem_16b3(int slot, int number)
+; Command 7Ah of the built-in driver: the STATE_ of a sound buffer.
 L16B3:
 _setup_subsystem_16b3 label byte
     push bp
@@ -4478,7 +4882,13 @@ L16C6:
     pop bp
 L16C7:
     retf
-; Built-in command 7Bh.
+
+; [0E62:16C8] void far setup_subsystem_16c8(int slot, void far *voc,
+;     int marker)
+; Command 7Bh of the built-in driver: stop the sound and select the first
+; block of a VOC file, or, unless marker is -1, the block behind that marker.
+; setup_subsystem_1893 then begins to play. When the marker is not in the file
+; the play state stays at STATE_DONE and nothing will be started.
 L16C8:
 _setup_subsystem_16c8 label byte
     push bp
@@ -4513,6 +4923,7 @@ L16E0:
 L16E3:
     mov word ptr cs:S04A2,00h
 L16EA:
+    ; voc_current_block = first block of the file.
     les di,Dword ptr [bp+08h]
 L16ED:
     mov word ptr [bp-04h],di
@@ -4591,6 +5002,7 @@ L1743:
 L1747:
     je L175E
 L1749:
+    ; Go on until the block just passed is the marker.
     call near ptr L0FBE
 L174C:
     cmp ax,00h
@@ -4622,7 +5034,16 @@ L176B:
     pop bp
 L176C:
     retf
-; Built-in command 85h.
+
+; [0E62:176D] void far setup_subsystem_176d(int slot, void far *voc,
+;     int marker)
+; Command 85h of the built-in driver: convert the samples of a VOC file in
+; place for the player, from the start (marker -1) or from behind a marker to
+; the end of the file. Later markers do not end it. Only samples that are not
+; packed are converted.
+;
+; ORIGINAL: it moves voc_current_block, which a VOC file that is playing uses
+; too.
 L176D:
 _setup_subsystem_176d label byte
     push bp
@@ -4639,8 +5060,10 @@ L1775:
 L1776:
     push es
 L1777:
+    ; 0FFh: no sound block seen yet, so a continued one is passed over.
     mov byte ptr [bp-06h],0FFh
 L177B:
+    ; voc_current_block = first block of the file.
     les di,Dword ptr [bp+08h]
 L177E:
     mov word ptr [bp-04h],di
@@ -4717,6 +5140,7 @@ L17CD:
 L17D1:
     je L17E8
 L17D3:
+    ; Go on until the block just passed is the marker.
     call near ptr L0FBE
 L17D6:
     cmp ax,00h
@@ -4743,6 +5167,7 @@ L17F0:
 L17F3:
     jne L1821
 L17F5:
+    ; Sound: note rate and pack code; DX:AX = number of samples.
     lds si,Dword ptr cs:voc_current_block
 L17FA:
     push word ptr [si+04h]
@@ -4777,6 +5202,7 @@ L1821:
 L1824:
     jne L184A
 L1826:
+    ; Continued: rate and pack code of the last sound block hold.
     lds si,Dword ptr cs:voc_current_block
 L182B:
     mov ax,word ptr [si+01h]
@@ -4824,7 +5250,11 @@ L1855:
     pop bp
 L1856:
     retf
-; Built-in command 86h.
+
+; [0E62:1857] void far setup_subsystem_1857(int slot,
+;     sound_buffer far *buffer)
+; Command 86h of the built-in driver: convert the samples of a sound buffer in
+; place. The pack code of the buffer is not looked at.
 L1857:
 _setup_subsystem_1857 label byte
     push bp
@@ -4882,7 +5312,11 @@ L1891:
     pop bp
 L1892:
     retf
-; Built-in command 7Dh.
+
+; [0E62:1893] void far setup_subsystem_1893(int slot)
+; Command 7Dh of the built-in driver: start the sound buffer that waits, or
+; the VOC file that setup_subsystem_16c8 has selected. Nothing happens while a
+; sound is playing.
 L1893:
 _setup_subsystem_1893 label byte
     push bp
@@ -4936,7 +5370,10 @@ L18D6:
     pop bp
 L18D7:
     retf
-; Built-in command 7Ch.
+
+; [0E62:18D8] int far setup_subsystem_18d8(int slot)
+; Command 7Ch of the built-in driver: STATE_READY, STATE_PLAYING or
+; STATE_DONE.
 L18D8:
 _setup_subsystem_18d8 label byte
     push bp
@@ -4960,6 +5397,6 @@ L18E5:
     pop bp
 L18E6:
     retf
-    db 0 ; original final alignment byte, outside instruction coverage
+    db 0 ; fills the segment to an even length
 SUBSYS_TEXT ends
 end

@@ -3,6 +3,7 @@
 #include "../layouts.h"
 #include "ui.h"
 
+/* The menus of devices and the line chosen in each. */
 extern struct setup_device setup_devices_digitized[]; /* DS:0094 */
 extern struct setup_device setup_devices_music[]; /* DS:00B2 */
 extern struct setup_device setup_devices_effects[]; /* DS:00EE */
@@ -12,7 +13,7 @@ extern int setup_device_index_effects; /* DS:1A94 */
 extern char setup_device_prefix_format[]; /* DS:026D: %c. */
 extern unsigned char setup_device_text_attribute; /* DS:1AE0 */
 
-/* Address-assigned contracts, pending reconstruction of these routines. */
+/* The routines for the screen (graphics/screen.c) and the menu (menus.c). */
 void SETUP_FAR setup_screen_attribute(unsigned char); /* 06D8:028B */
 void SETUP_FAR setup_screen_box(int, int, int, const char SETUP_FAR *); /* 06D8:02F1 */
 void SETUP_FAR setup_screen_print(const char SETUP_FAR *); /* 06D8:002C */

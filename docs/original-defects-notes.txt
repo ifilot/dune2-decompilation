@@ -1,5 +1,8 @@
-Apparent defects of the original program (DUNE2.EXE v1.0)
-=========================================================
+Apparent defects of the original programs (DUNE2.EXE, SETUP.EXE)
+================================================================
+
+Parts 1 to 7 are about DUNE2.EXE v1.0, part 8 about v1.07 and part 9
+about the setup program, SETUP.EXE v1.0.
 
 Places where the code of the original does something that looks
 unintended. They were found while the names were assigned (2026-12-26),
@@ -51,8 +54,11 @@ in the review of the comments"; "read by two" there means that the
 orchestrator read them again in the code. Nothing was run. Part 7 says
 of every entry whether v1.07 repairs it, part 8 lists what is new.
 
+Sixth source: the comments written for the source of SETUP.EXE
+(2026-12-30). They are in part 9, by reading only.
+
 Addresses: resident routines as image segment:offset of DUNE2.EXE
-(v1.0). For a routine of an overlay (FBOV row) the
+(v1.0), in part 9 of SETUP.EXE. For a routine of an overlay (FBOV row) the
 segment is the stub segment of its row in the resident image and the
 offset is the offset inside the code of the overlay, as the headings
 of the sources write them; it is not a place
@@ -1754,3 +1760,156 @@ is at each place in src/dune2-v107 (DEFECT, ORIGINAL or v1.07).
   of the player is seen by all. Seen in play.
 - team_strike (team.c): a condition begins with "0 &&", so its branch
   is dead. It looks like a way around the fault of team_centroid.
+
+
+9  SETUP.EXE v1.0
+----------------
+
+The setup program, src/setup. By reading only; nothing was run. The
+addresses are segment:offset in the image of SETUP.EXE, not of
+DUNE2.EXE, and a comment marked DEFECT is at each place. The entries
+come from the comments made for src/setup (2026-12-30).
+
+SETUP is linked with much of the engine of the game and uses little of
+it: no driver for graphics or sound, no font, no pointer of the mouse,
+no archives, no replay. "Not reached" below means that the calls in the
+source, followed from main and the interrupt handlers, do not lead to
+the fault with the arguments that SETUP passes. The routine itself may
+well be used.
+
+Reached in SETUP
+
+0450:0BBD  setup_ui_select_mouse (menus.c)
+  A mark stands in front of the answer that fits, yes when a mouse
+  driver was found. Enter is meant to take it, but only sets the local
+  variable `key` to 'Y' or 'N', which is not read again. The option
+  keeps the value it had in DUNE.CFG, or 0, no mouse, without a valid
+  file. So on a first run Enter at a marked "yes" stores "no".
+
+0450:05D5  setup_ui_select_memory (menus.c)
+  When the test of the extended memory fails, a message is shown and
+  the option stays on: DUNE.CFG then tells the game to use memory that
+  SETUP has found to be missing or not to work.
+
+0450:12BF  setup_ui_load_language (menus.c)
+  setup_menu_main passes argv[1] without a test. Without an argument
+  that is a null pointer, and stricmp reads the bytes at 0000:0000,
+  the interrupt vectors. That these spell the code of a language is not
+  to be expected, so English is taken.
+
+059E:10F8  setup_pool_test_transfers (memory/pool.c)
+  The results of the two calls of setup_pool_allocate are not tested.
+  The first asks for no more than was found free, so a failure is not
+  to be expected.
+
+0746:0074  setup_xms_09 (platform/hardware.asm)
+  The game has the same fault, 2A1E:006C xms_allocate: the handle in
+  DX is tested and the status is lost. Reached from the test of the
+  extended memory; it shows only when the driver refuses the block.
+
+0895:0E9F  setup_file_write (files.c)
+  As 1D19:0EA6 file_write in the game: -1 from DOS arrives as 65535
+  bytes written. For the ten bytes of DUNE.CFG the size left becomes
+  negative and is not 0, so the loop goes on behind the buffer and
+  ends only when DOS writes 0 bytes. A full disk is no such error: DOS
+  then reports fewer bytes, and SETUP shows its message.
+
+0895:0AEF  setup_file_read (files.c)
+  As 1D19:0AF6 file_read in the game, two faults. An error of DOS
+  counts as 65535 bytes read; SETUP reads its texts this way. And the
+  size of row -1 is read for a file that is not in the catalogue, here
+  every file; the value is not used.
+
+10D2:0D45  setup_input_irq9 (input/keyboard.asm)
+  As 2814:0D49 input_irq9 in the game, two faults. With Num Lock on,
+  Ctrl+Alt+Delete is swallowed and does not restart the computer; with
+  Shift held as well it does. And in the searches in the tables
+  input_special_keys and input_extended_scans a hit on the last entry
+  counts as none: Ctrl+Break is swallowed, and the bit of Print Screen
+  has no effect.
+
+10D2:026A  input_translate_ax (input/keyboard.asm)
+  As 2814:0286 in the game: the option bits are read with the wrong
+  segment, here the word 2400h at 10D2:0F60, which is code. Reached
+  with every translated key. The option that is missed is never on.
+
+10D2:096F  setup_10d2_096f (input/keyboard.asm)
+  As 2814:0973 input_initialize in the game: a left Alt held while the
+  program starts is not noticed. Harmless.
+
+Not reached in SETUP, and not in the notes on the game
+
+0AD1:0005  setup_overlay_load (drivers/overlay.c)
+  Loads a graphics driver. The block for it is not tested, and it is
+  not released when DOS reports an error. The game has its driver in
+  the program file and not this routine.
+
+059E:005C  setup_pool_initialize (memory/pool.c)
+  When the size asked for leaves less than 16 bytes, the rest wraps
+  round to a large number and does not limit the second part any more.
+  The routine itself is reached, but only with a request of at most
+  256 bytes out of at least 1024. The game has a test for this
+  (247E:005E pool_initialize).
+
+0B59:10D4  setup_driver_select_a (drivers/driver.c)
+  Stores the suffix of the sequence files in the record of the music
+  driver and not in that of the effects driver. The game hands the
+  suffix to driver_install with the right record.
+
+072F:0099  setup_display_detect_raw (platform/hardware.asm)
+  Returns far but takes its argument from [bp+4], the place in a near
+  routine; after a far call that word is the segment of the caller. No
+  caller.
+
+11CB:0114  setup_sprite_encode (graphics/sprite.asm)
+  Packs the rows of a sprite into a block that has room for them only
+  unpacked. Rows that do not pack well are written past its end before
+  the size is looked at. No caller; the game does not have it.
+
+0FF2:0008  setup_0ff2_0008 (resources/lcw.asm)
+  Packs data in format 4. The end is tested only after a command is
+  written, so with a size of 1 the byte behind the source is packed
+  too. Only setup_sprite_encode calls it.
+
+Not reached in SETUP, the same fault as in the game
+
+The entry of the game, in parts 1 to 4, describes the fault.
+
+SETUP.EXE                               DUNE2.EXE
+059E:0BBA  setup_pool_is_token          247E:0BB9  pool_contains
+076F:0256  setup_memory_reallocate      2145:0260  memory_reallocate
+07B5:0283  setup_memory_file_load       2196:027F  whole_file_load
+07B5:03DD  setup_memory_file_load_aligned
+                                        2196:03D9  whole_file_load_aligned
+0817:00F7  setup_pointer_move           21F8:00F3  pointer_move
+0895:01FD  setup_file_open, two faults  1D19:0204  file_open
+0895:0E9F  setup_file_write, size of the transfer buffer
+                                        1D19:0EA6  file_write
+0895:120A  setup_file_seek              1D19:1211  file_seek
+0AA4:000E  setup_prefixed_resource_load 22CC:000F  font_load
+0B59:006E  setup_driver_enable_b        1B3C:0069  driver_enable_b
+0B59:0420  setup_driver_file_load       1B3C:041B  driver_file_load
+0B59:05CF  setup_driver_bank_load_a     1B3C:05CA  driver_bank_load_a
+0B59:0900  setup_driver_sequence_b_volume
+                                        1B3C:08FB  driver_sequence_b_volume
+0B59:0B9B  setup_driver_load_requests, two faults
+                                        1B3C:0B96  driver_records_supply
+0B59:0F3D  setup_driver_select_b        1B3C:0F3D  driver_install_b
+0B59:10D4  setup_driver_select_a, null name
+                                        1B3C:0F3D  driver_install_a
+0B59:13ED  setup_driver_load_context    1B3C:12C8  driver_install
+0E62:074C  setup_subsystem_074c         258B:0750  timer_recompute
+0E62:0C37  setup_subsystem_0c37         258B:0C3B  audio_driver_register
+0E62:0D18  setup_subsystem_0d18         258B:0C3B  audio_driver_unregister
+0E62:0D65  setup_subsystem_0d65         258B:0D69  audio_driver_initialize
+1013:0126  setup_raster_draw, two faults
+                                        2738:0130  raster_draw
+1013:0639, 1013:06CB  raster_pixel_...  2738       pixel_priority_wobble
+10D2:026A  input_translate_ax, keypad   2814:0305  input_translate_ax
+10D2:0641  setup_input_ascii_poll       2814:0645  input_ascii_poll
+10D2:06BE  setup_input_key_poll         2814:06C2  input_key_poll
+10D2:07F8  setup_key_read, replay       2814:0807  input_key_read
+10D2:0849  setup_input_key_read         2814:085A  input_event_read
+109B:000C  mouse_button_event           27CF:000E  mouse_button_event
+1201:000E  setup_memory_copy            293A:0008  memory_copy
+1235:0191  setup_overlay_1235_0191      2999:0189  mouse_hide_in_area

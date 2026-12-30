@@ -1,7 +1,13 @@
+/* What the BIOS knows about the display card. SETUP only, and not used.
+ *
+ * Segment 0596, 0009..007B. */
 #include "../include/video_detect.h"
 
-/* BIOS display-combination identification. Signed char conversion is part
- * of the original contract, including BIOS replies with the high bit set. */
+/* [0596:0009] Ask the BIOS which display is active (service 1Ah). Returns its
+ * code, or 255 on a computer without a VGA BIOS. Nothing in the program calls
+ * it.
+ * EXACT: the code is a signed char, so one of 80h or more comes out
+ * negative. */
 int SETUP_FAR setup_video_combination(void)
 {
     char active, alternate, status;
@@ -17,6 +23,9 @@ int SETUP_FAR setup_video_combination(void)
     else return 0xFF;
 }
 
+/* [0596:0035] The memory of an EGA card in KB, as the BIOS gives it (service
+ * 12h, BL = 10h); 64 for an answer that is not known. Nothing in the program
+ * calls it. */
 int SETUP_FAR setup_video_ega_memory(void)
 {
     char memory;

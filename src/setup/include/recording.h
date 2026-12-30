@@ -1,7 +1,14 @@
 #ifndef DUNE2_SETUP_RECORDING_H
 #define DUNE2_SETUP_RECORDING_H
 #include "../config.h"
-/* Names describe file/input observations; original identifiers are unknown. */
+/* resources/recording.c. The record to be replayed next is _command (key
+ * word), _parameter (ticks before it), _x and _y; _pending is 1 while there
+ * is none. _input_x and _y are the mouse pointer, _input_flag the buttons
+ * held, _reset the ticks since the last record, _seed_a and _b the random
+ * generator (platform/random.asm). Of the routines with an address as name
+ * the first two set and clear input flags and the third queues a key word
+ * (input/keyboard.asm); the last two hide and show the mouse pointer
+ * (graphics/cursor.asm). */
 extern char setup_recording_mode;                 /* DS:0F62 */
 extern int setup_recording_file;                  /* DS:0F63 */
 extern int setup_recording_command;               /* DS:0F65 */

@@ -1,4 +1,19 @@
-; Generated from production definitions only; native field emission order.
+; Colours and names of the graphics drivers.
+;
+; DS:09E8 to 0A79, part 4 of 7 of the initialized data of the program.
+;
+; In order: the colours for modes with 2 and with 4 colours, the file names of
+; the graphics drivers, and the message for a page that is too small, all for
+; graphics/initialize.c.
+;
+; How to read this file. The extrn lines name what the data may point to; most
+; are not used here, the seven files share one list. Then come the names, each
+; behind an org with its offset from DS:09E8. A piece of data that two parts
+; of the program know by different names has both at the same org. The bytes
+; follow in the last part, again with an org for each piece, and the pointers
+; behind them, because the original has its relocations in that order. The
+; names with an address, setup_application_state_... and _text_..., are for
+; pieces that are only reached through a pointer or not at all.
 extrn _setup_error_io_failure:far
 extrn _setup_application_retry_default:far
 extrn _setup_geometry_wait:far
@@ -733,7 +748,7 @@ org 108
 org 116
     db 'PageArraySize is negative!',13,10,0
 org 145
-    db 0 ; observed one-byte alignment
+    db 0 ; fills up to an even address
 org 56
     dd DGROUP:_setup_application_text_0a54
 org 52

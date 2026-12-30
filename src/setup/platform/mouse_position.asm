@@ -1,8 +1,13 @@
-; Complete cursor position/clamping unit, normalized 1261:000C..00CF.
-; Physical unit bounds are exact; no external CS identity for wrappers found.
-; Near helper consumes CX/DX. Far wrappers preserve them and hold cursor lock.
-; Signed clamps store input globals before optional INT33 function04.
-; Cursor redraw decision reads input globals again after the interrupt.
+; Moving the pointer from the program, to a position or by a distance.
+;
+; Segment 1261, 000C..00CE. The same source as
+; src/dune2/engine/input/mousemov.asm.
+;
+; Main data: the position setup_recording_input_x and _y, the limits
+; setup_mouse_left, _right, _top and _bottom, the lock setup_cursor_lock.
+;
+; How the routines relate: setup_mouse_position and setup_mouse_move are the
+; two public forms; both take the lock and call setup_mouse_apply.
 _DATA segment word public 'DATA'
 extrn _setup_cursor_commit:dword
 extrn _setup_cursor_lock:word
@@ -24,6 +29,13 @@ extrn _setup_1235_0008:far,_setup_1235_0068:far
 MOUSE_POSITION_TEXT segment byte public 'CODE'
 assume cs:MOUSE_POSITION_TEXT,ds:DGROUP
 public _setup_mouse_apply,_setup_mouse_position,_setup_mouse_move
+
+; [1261:000C] near: CX,DX = the wanted position, not from C. Cuts it to the
+; limits, stores it in setup_recording_input_x and _y, moves the driver's
+; pointer and, when the position differs from setup_mouse_drawn_x and _y,
+; takes the pointer off the screen and draws it again. AX, CX and DX are not
+; kept. The caller holds the lock.
+; ORIGINAL: setup_mouse_drawn_x and _y are not set here.
 _setup_mouse_apply proc near
     cmp    cx,word ptr [_setup_mouse_left]
     jl     mouse_001e
@@ -45,6 +57,8 @@ mouse_0038:
     mov    dx,word ptr [_setup_mouse_top]
 mouse_003c:
     mov    word ptr [_setup_recording_input_y],dx
+
+    ; tell the driver, whose x may be twice the screen x
     cmp    byte ptr [_setup_overlay_input_flag],00h
     je     mouse_0055
     cmp    word ptr [_setup_mouse_scale_mode],01h
@@ -54,6 +68,7 @@ mouse_0050:
     mov    ax,04h
     int    033h
 mouse_0055:
+    ; draw the pointer again if it is no longer where it was drawn
     mov    ax,[_setup_recording_input_x]
     cmp    word ptr [_setup_mouse_drawn_x],ax
     jne    mouse_0067
@@ -71,6 +86,9 @@ mouse_0067:
 mouse_0084:
     ret
 _setup_mouse_apply endp
+
+; [1261:0085] void far setup_mouse_position(int x, int y)
+; Puts the pointer at x, y. Nothing in the program calls it.
 _setup_mouse_position proc far
     push   bp
     mov    bp,sp
@@ -89,6 +107,9 @@ mouse_0090:
     pop    bp
     retf
 _setup_mouse_position endp
+
+; [1261:00A6] void far setup_mouse_move(int dx, int dy)
+; Moves the pointer by dx, dy. Nothing in the program calls it.
 _setup_mouse_move proc far
     push   bp
     mov    bp,sp

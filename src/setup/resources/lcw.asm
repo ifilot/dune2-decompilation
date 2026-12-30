@@ -1,9 +1,34 @@
-; LCW encoder0FF2:0008..019F and16-byte CS scratch019F..01AF.
+; The encoder for format 4, the counterpart of setup_resource_decode4
+; (decoder.asm, where the commands of the format are listed).
+;
+; Segment 0FF2, 0008..01AE; hand-written assembly. DUNE2.EXE has only the
+; decoder. In SETUP.EXE only setup_sprite_encode uses this one, and nothing
+; calls that.
+;
+; How it works: at each place of the source it takes the first of these that
+; applies: a fill for 65 or more equal bytes; the longest match with something
+; that stands earlier in the source; one literal byte, added to the literal
+; command that is open. The scratch words behind the code make it not
+; reentrant.
 extrn _setup_decoder_normalize_axdx:far
 LCW_TEXT segment byte public 'CODE'
 assume cs:LCW_TEXT
 public _setup_0ff2_0008
 smart
+
+; [0FF2:0008] Pack a block of bytes.
+;   unsigned far setup_0ff2_0008(void far *source, void far *target,
+;       unsigned size);
+; Returns the number of bytes written. Both pointers are normalized, so each
+; side may have almost a segment. The target can become a little larger than
+; the source: one byte for each 63 literal ones, and the end. Keeps every
+; register except AX.
+;
+; ORIGINAL: to see whether a fill is worth trying it compares with the byte 64
+; places on, also when that lies behind the source; the count that follows
+; stops at the end.
+; DEFECT: the end is tested only after a command is written, so with a size of
+; 1 the byte behind the source is packed too.
 _setup_0ff2_0008:
     push   bp
     mov    bp,sp
@@ -31,9 +56,12 @@ _setup_0ff2_0008:
     mov    es,dx
     mov    dx,WORD PTR [bp+0eh]
     cld
-    ; BP is the wrapped source-end offset, replacing the stack frame.
+
+    ; BP = the end of the source, no longer the stack frame.
     mov    bp,si
     add    bp,dx
+
+    ; It begins with an open literal command that holds the first byte.
     mov    WORD PTR cs:[lcw_literal_active],1h
     mov    WORD PTR cs:[lcw_destination_start],di
     mov    WORD PTR cs:[lcw_source_start],si
@@ -42,6 +70,9 @@ _setup_0ff2_0008:
     stosb
     lodsb
     stosb
+
+; The next command. ES = the source while it is searched; DI goes through the
+; earlier bytes from the start.
 lcw_find_next:
     mov    WORD PTR cs:[lcw_destination_cursor],di
     mov    di,es
@@ -50,8 +81,9 @@ lcw_find_next:
     mov    es,di
     mov    di,WORD PTR cs:[lcw_source_start]
     mov    WORD PTR cs:[lcw_match_length],1h
+
+; A fill? Only if the byte 64 places on is the same as this one.
 lcw_search:
-    ; Probe64 bytes ahead before bounded run search; caller supplies padding.
     mov    al,BYTE PTR [si]
     cmp    al,BYTE PTR [si+40h]
     jne lcw_find_byte
@@ -63,12 +95,17 @@ lcw_search:
     dec    di
     mov    cx,di
     sub    cx,si
+
+    ; CX = how many equal bytes there are; fewer than 65 are left to the
+    ; match.
     cmp    cx,41h
     jb lcw_restore_search
     mov    WORD PTR cs:[lcw_literal_active],0h
     mov    si,di
     mov    es,WORD PTR cs:[lcw_destination_segment]
     mov    di,WORD PTR cs:[lcw_destination_cursor]
+
+    ; Write FEh, count, value, and go on behind the run.
     mov    ah,al
     mov    al,0feh
     stosb
@@ -83,8 +120,11 @@ lcw_search:
     jmp lcw_search
 lcw_restore_search:
     mov    di,bx
+
+; A match: find the next earlier byte that is the same, and look first at the
+; byte that would make the match longer than the best one so far. A match may
+; reach into the bytes it produces. Of equal ones the last found wins.
 lcw_find_byte:
-    ; Search prior source for the longest match; matches may overlap.
     mov    cx,si
     sub    cx,di
     je lcw_emit
@@ -102,6 +142,8 @@ lcw_find_byte:
     repe cmpsb
     jne lcw_match_end
     inc    di
+
+; AX = the length of this match.
 lcw_match_end:
     mov    si,dx
     mov    ax,di
@@ -113,8 +155,11 @@ lcw_match_end:
     dec    bx
     mov    WORD PTR cs:[lcw_match_source],bx
     jmp lcw_search
+
+; The search is over. Up to 2 bytes are not worth a match. 3 to 10 bytes from
+; at most 4095 bytes back take two bytes, up to 64 take three, longer ones
+; five.
 lcw_emit:
-    ; Prefer3..10 byte relative matches within4095 bytes; otherwise absolute.
     mov    cx,WORD PTR cs:[lcw_match_length]
     mov    es,WORD PTR cs:[lcw_destination_segment]
     mov    di,WORD PTR cs:[lcw_destination_cursor]
@@ -126,6 +171,8 @@ lcw_emit:
     sub    ax,WORD PTR cs:[lcw_match_source]
     cmp    ax,0fffh
     ja lcw_absolute_match
+
+    ; 0cccpppp pppppppp: length less 3 and the distance, high byte first.
     mov    bl,cl
     sub    bl,3h
     mov    cl,4h
@@ -133,6 +180,8 @@ lcw_emit:
     add    ah,bl
     xchg ah,al
     jmp short lcw_write_offset
+
+; 11cccccc: length less 3, then the position from the start.
 lcw_absolute_match:
     cmp    cx,40h
     ja lcw_long_match
@@ -141,8 +190,10 @@ lcw_absolute_match:
     mov    al,cl
     stosb
     jmp short lcw_absolute_offset
+
+; A literal byte: add it to the open command 10cccccc, or open one. A command
+; holds at most 63 bytes.
 lcw_literal:
-    ; Literal commands encode1..63 bytes; split before command reachesBF.
     cmp    WORD PTR cs:[lcw_literal_active],0h
     jne lcw_append_literal
 lcw_start_literal:
@@ -158,12 +209,16 @@ lcw_append_literal:
     stosb
     mov    WORD PTR cs:[lcw_literal_active],1h
     jmp short lcw_check_end
+
+; FFh, length, position.
 lcw_long_match:
-    ; FF,length16,sourceOffset16 represents matches longer than64.
     mov    al,0ffh
     stosb
     mov    ax,word ptr cs:[lcw_match_length]
     stosw
+
+; The position counts from the start of the source, and so of the target when
+; it is decoded.
 lcw_absolute_offset:
     mov    ax,word ptr cs:[lcw_match_source]
     sub    ax,WORD PTR cs:[lcw_source_start]
@@ -175,8 +230,9 @@ lcw_check_end:
     cmp    si,bp
     jae lcw_finish
     jmp lcw_find_next
+
+; 80h ends the stream.
 lcw_finish:
-    ;80 terminates; return wrapped destination offset delta inAX.
     mov    ax,80h
     stosb
     mov    ax,di
@@ -190,6 +246,10 @@ lcw_finish:
     pop    bx
     pop    bp
     retf
+
+; Scratch: 1 while a literal command is open; start of the target and of the
+; source; place of the open literal command; segment and offset at which the
+; next command is written; length and place of the best match.
 lcw_literal_active:
     dw 0
 lcw_destination_start:

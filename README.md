@@ -80,7 +80,7 @@ does the same for the setup program.
 - [docs/building.md](docs/building.md) explains what has to be right, besides
   the code, for the bytes to match.
 - [docs/original-defects-notes.txt](docs/original-defects-notes.txt) lists the
-  apparent bugs of the original.
+  apparent bugs of the game and of the setup program.
 - [docs/README.md](docs/README.md) is the index of the other notes.
 
 Names and comments are ours, not Westwood's. Identical bytes prove that the

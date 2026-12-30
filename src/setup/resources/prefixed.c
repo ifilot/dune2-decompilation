@@ -1,9 +1,24 @@
+/* Loading a font file. SETUP loads no font.
+ *
+ * Segment 0AA4, 0009..00E6. The game has it in
+ * src/dune2/engine/text/fontload.c. */
 #include "../include/prefixed_resource.h"
+
+/* [0AA4:0009] Does nothing. Nothing in the program calls it. */
 void SETUP_FAR setup_prefixed_resource_noop(void)
 {
 }
-/* Prefix and signature checks are literal. Short-prefix failure leaks its
- * opened handle; bad signature leaks its allocation. Allocation is unchecked. */
+
+/* [0AA4:000E] Load a font file into a new block of memory. Returns the block,
+ * or a null pointer if the file is missing, its size cannot be read or it is
+ * not a font of this format.
+ *
+ * The first word of the file is the size of the whole file, that word
+ * included. The bytes at offsets 2 and 3 of a font are 0 and 5.
+ *
+ * DEFECT: the file stays open when the size cannot be read, neither the
+ * allocation nor the second read is checked, and a block of the wrong format
+ * is not freed. */
 unsigned char SETUP_FAR * SETUP_FAR setup_prefixed_resource_load(const char SETUP_FAR *name)
 {
     signed char valid;

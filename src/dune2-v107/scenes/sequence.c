@@ -217,6 +217,7 @@ void far sequence_run(void)
                            page_sizes[SLOT_SPRITES];
             }
             sprintf(text_buffer, "%s.WSA", sequence_scenes->name);
+            /* v1.07: the last argument is new; no palette is wanted. */
             animation = wsa_open(text_buffer, animation, capacity, allocation,
                                  0L);
         }

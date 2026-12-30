@@ -1,6 +1,6 @@
 #include "../config.h"
-/* Five-byte far no-op at original file71DC..71E1.
- * Physical code is established; original translation-unit ownership is unknown. */
+/* [059D:000C] Does nothing. Nothing in the program calls it, and it is not
+ * known to which source file it belonged. */
 void SETUP_FAR setup_empty_far(void)
 {
 }

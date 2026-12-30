@@ -1,6 +1,10 @@
 #ifndef DUNE2_SETUP_PALETTE_H
 #define DUNE2_SETUP_PALETTE_H
 #include "../config.h"
+
+/* graphics/palette.c. setup_palette_video_mode is the kind of display given
+ * to setup_graphics_initialize, setup_palette_ticks the clock of the program
+ * (platform/clock.asm). */
 extern unsigned char setup_palette_current[768]; /* DS:0FF2 */
 extern int setup_palette_video_mode;             /* DS:08CC */
 extern volatile unsigned long setup_palette_ticks; /* DS:15F8 */
